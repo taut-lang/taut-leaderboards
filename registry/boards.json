@@ -71,15 +71,16 @@
       "pr_url": null,
       "pr_repo": null,
       "pr_number": null,
-      "entry_dir": null,
+      "entry_dir": "entries/web-frameworks",
       "pinned_versions": {
-        "taut": "v0.8.0"
+        "taut": "v0.8.0",
+        "kova": "v1.4.0"
       },
-      "headline_metric": "Target: top-tier req/s & p99 latency reusing verified Pure-Taut HTTP/1.1 sharded epoll engine (23.24M pipelined-16 local)",
-      "submission_method": "GitHub PR adding taut/<framework> (3 routes: GET /, GET /user/:id, POST /user) + pinned Dockerfile + config.yaml",
-      "verification_gate": "Local Docker verify against the-benchmarker spec + zero unsafe HTTP parser smuggling checks",
+      "headline_metric": "V2 6-route conformance 246/246 PASS (Kova & LLVM -O3); 4,543 proofs (1,098 BCE); 205 KB bin; Docker live 6/6 routes verified (110.6 MiB)",
+      "submission_method": "GitHub PR adding taut/std-http (V2 6 routes: GET /, POST /user, GET /user/{id}, GET /serialization, POST /deserialization, POST /upload) + SHA-256-pinned Dockerfile + config.yaml",
+      "verification_gate": "246/246 V2 HTTP spec checks (chunked+CL, RFC 9110 Date, 400/404/415) + live Docker container verification + 0 unsafe{}",
       "zero_hack_d84": true,
-      "notes": "Priority #1 of next wave. Active live replacement following TechEmpower archive (2026-03-24)."
+      "notes": "Priority #1 of Wave-1. Local V2 entry mirrored under entries/web-frameworks/ with full 246/246 conformance & live Docker verification; ready to open upstream PR."
     },
     {
       "id": "wasm-coremark",
@@ -117,16 +118,16 @@
       "pr_url": null,
       "pr_repo": null,
       "pr_number": null,
-      "entry_dir": null,
+      "entry_dir": "entries/related-post-gen",
       "pinned_versions": {
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
-      "headline_metric": "Target: top-tier 5k/20k/60k post JSON + inverted-index Top-5 ranking via verified zero-copy std.json & formal BCE",
-      "submission_method": "GitHub PR adding taut/ implementation + verify/run integration",
-      "verification_gate": "Exact JSON output match on 5k/20k/60k datasets + 0 unsafe{} + formal bounds proof",
+      "headline_metric": "verify.py PASS 5k/20k/60k (bit-exact Kova==LLVM); 3,311 proofs (726 BCE); Kova -O3 36.6ms/453ms/4.04s (1.58-4.54x < LLVM), 111 KB bin, 135 MiB RSS",
+      "submission_method": "GitHub PR adding taut/ implementation + dockerfiles/taut.Dockerfile + run.sh integration",
+      "verification_gate": "Exact verify.py parity on 5k/20k/60k datasets + 0 unsafe{} + 3,311 formal L0/L1 proofs",
       "zero_hack_d84": true,
-      "notes": "Priority #3 of next wave. Actively maintained real-world workload pitting Rust, Zig, Go, C++, D, Julia, Swift."
+      "notes": "Priority #3 of Wave-1. Local entry & apples-to-apples benchmark mirrored under entries/related-post-gen/; ready to open upstream PR."
     },
     {
       "id": "vericoding",
