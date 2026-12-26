@@ -27,11 +27,11 @@
       "pinned_versions": {
         "taut": "v0.8.0"
       },
-      "headline_metric": "Http11Probe 170/170 (222/222 0 fail); Docker 16-core gcannon 2.15M baseline / 23.24M req/s pipelined-16 (+9.9% vs Blood v0.0.22)",
+      "headline_metric": "Official 8/8 PASS (baseline 4.18M RPS, async 2.49M, latency-1m 998k p99=163us, connections-1m 1M/1M 0 err p99=73us, Composite 4602.2 #20/56); Http11Probe 170/170",
       "submission_method": "GitHub PR with Dockerized framework entry under frameworks/taut/ (Dockerfile, main.taut, meta.json)",
-      "verification_gate": "Upstream CI detect + validate (taut) green; local Http11Probe 100% + gcannon parity",
+      "verification_gate": "Upstream CI detect + validate (taut) + official 8/8 hardware benchmark PASS",
       "zero_hack_d84": true,
-      "notes": "PR #2175 OPEN & MERGEABLE; upstream CI detect=SUCCESS and validate (taut)=SUCCESS; awaiting maintainer merge."
+      "notes": "PR #2175 OPEN & MERGEABLE; official hardware benchmark 8/8 passed & saved; frameworks.json conflict resolved; awaiting maintainer merge."
     },
     {
       "id": "lean-kernel-arena",
@@ -48,7 +48,7 @@
       "pr_number": 598,
       "entry_dir": "entries/lean-kernel-arena",
       "pinned_versions": {
-        "taut-lean": "32a0cbb5f23f89060ccd8969bae1d82cc8685e31",
+        "taut-lean": "02eb58e0f134445d924aff8007c769ac0c607934",
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
@@ -56,31 +56,31 @@
       "submission_method": "GitHub PR adding 29-line checkers/taut-lean.yaml invoking self-contained scripts/build.sh",
       "verification_gate": "jsonschema validation + 0 false accepts on bugs/ + upstream Build and Deploy Site CI",
       "zero_hack_d84": true,
-      "notes": "Addressed @nomeata review by extracting self-contained scripts/build.sh into taut-lean#31 (merged 32a0cbb) and shrinking YAML to 29 lines; awaiting maintainer CI approval."
+      "notes": "PR #598 OPEN & MERGEABLE; fixed Ubuntu 22.04 Nix wrapper (f3be881) & x86_64 -O3 recursive stack frame in elab_forms.taut (02eb58e); awaiting @nomeata CI approval."
     },
     {
       "id": "web-frameworks",
       "name": "Web Frameworks Benchmark (the-benchmarker) — Taut",
       "direction": "systems-web",
-      "tier": "T1",
-      "status": "queued",
+      "tier": "submitted",
+      "status": "submitted",
       "taut_project": "taut (std.net.http / taut-web)",
       "upstream_host": "github",
       "upstream_repo": "the-benchmarker/web-frameworks",
       "leaderboard_url": "https://web-frameworks-benchmark.vercel.app/",
-      "pr_url": null,
-      "pr_repo": null,
-      "pr_number": null,
+      "pr_url": "https://github.com/the-benchmarker/web-frameworks/pull/11099",
+      "pr_repo": "the-benchmarker/web-frameworks",
+      "pr_number": 11099,
       "entry_dir": "entries/web-frameworks",
       "pinned_versions": {
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
-      "headline_metric": "V2 6-route conformance 246/246 PASS (Kova & LLVM -O3); 4,543 proofs (1,098 BCE); 205 KB bin; Docker live 6/6 routes verified (110.6 MiB)",
+      "headline_metric": "Upstream V2 Cucumber CI ALL-GREEN (1m19s on 1st push); 246/246 V2 conformance; 4,543 proofs (1,098 BCE); 205 KB bin; 0 unsafe{}",
       "submission_method": "GitHub PR adding taut/std-http (V2 6 routes: GET /, POST /user, GET /user/{id}, GET /serialization, POST /deserialization, POST /upload) + SHA-256-pinned Dockerfile + config.yaml",
-      "verification_gate": "246/246 V2 HTTP spec checks (chunked+CL, RFC 9110 Date, 400/404/415) + live Docker container verification + 0 unsafe{}",
+      "verification_gate": "Upstream GitHub Actions contract + changes + frameworks (taut) / std-http (default) V2 Cucumber suite ALL-GREEN + 0 unsafe{}",
       "zero_hack_d84": true,
-      "notes": "Priority #1 of Wave-1. Local V2 entry mirrored under entries/web-frameworks/ with full 246/246 conformance & live Docker verification; ready to open upstream PR."
+      "notes": "PR #11099 OPEN & MERGEABLE; upstream CI 4/4 GREEN (std-http V2 Cucumber suite passed in 1m19s on first push); lint_style 0.9.0 0 violations."
     },
     {
       "id": "wasm-coremark",
@@ -111,25 +111,25 @@
       "id": "related-post-gen",
       "name": "Related Post Gen Benchmark — Taut",
       "direction": "viral-pl",
-      "tier": "T1",
-      "status": "queued",
+      "tier": "submitted",
+      "status": "submitted",
       "taut_project": "taut (std.json + Kova)",
       "upstream_host": "github",
       "upstream_repo": "zupat/related_post_gen",
       "leaderboard_url": "https://github.com/zupat/related_post_gen",
-      "pr_url": null,
-      "pr_repo": null,
-      "pr_number": null,
+      "pr_url": "https://github.com/zupat/related_post_gen/pull/631",
+      "pr_repo": "zupat/related_post_gen",
+      "pr_number": 631,
       "entry_dir": "entries/related-post-gen",
       "pinned_versions": {
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
-      "headline_metric": "verify.py PASS 5k/20k/60k (bit-exact); 3,311 proofs (726 BCE); pinned v0.8.0+v1.4.0 36.6ms/453ms/4.04s (111 KB bin); staged kova@ad5ff4c 1.35-1.36x faster on 20k/60k & tautc@3f085787 CoW-hoist 2.01x min on 5k CSR kernel (35.2 KB)",
+      "headline_metric": "verify.py PASS 5k/20k/60k (bit-exact); 3,311 proofs (726 BCE); pinned v0.8.0+v1.4.0 32.5-38.1ms / 114 KB bin (0 unsafe{}); staged kova+tautc 1.35-2.01x faster",
       "submission_method": "GitHub PR adding taut/ implementation + dockerfiles/taut.Dockerfile + run.sh integration",
-      "verification_gate": "Exact verify.py parity on 5k/20k/60k datasets + 0 unsafe{} + 3,311 formal L0/L1 proofs",
+      "verification_gate": "Exact verify.py parity on 5k/20k/60k datasets + 0 unsafe{} + 3,311 formal L0/L1 proofs + lint_style 0.9.0 0 violations",
       "zero_hack_d84": true,
-      "notes": "Priority #3 of Wave-1; Wave-5 re-verified pinned v0.8.0+v1.4.0 vs staged taut@3f085787 + kova@ad5ff4c (bit-exact + verify.py PASS). Ready to open upstream PR."
+      "notes": "PR #631 OPEN & MERGEABLE; cleaned S057 redundant aliases (357c1aa), lint_style 0.9.0 0 violations; awaiting maintainer review."
     },
     {
       "id": "vericoding",

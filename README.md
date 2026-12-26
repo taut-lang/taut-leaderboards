@@ -13,7 +13,7 @@ Central public operations hub managing **Taut** (`taut`, `kova`, `taut-lean`) an
 
 ## Live Portfolio Summary (2026-12-26)
 
-- **Total Tracked Boards**: **19** (`submitted/merged`: **2**, `queued (PR-ready)`: **14**, `planned`: **3**)
+- **Total Tracked Boards**: **19** (`submitted/merged`: **4**, `queued (PR-ready)`: **12**, `planned`: **3**)
 - **Balanced Coverage Across All 4 Strategic Directions & All Sub-Compilers**:
   - **Systems & Web**: `2` boards (`taut`)
   - **Formal Verification**: `4` boards (`taut-lean`, `taut`, `carve verify-c`)
@@ -26,8 +26,10 @@ Central public operations hub managing **Taut** (`taut`, `kova`, `taut-lean`) an
 
 | Board | Direction | Taut Project | Status | Upstream / PR | Pinned | Headline Evidence |
 |---|---|---|---|---|---|---|
-| [HttpArena (http-arena.com) — Taut](https://http-arena.com/) | Systems & Web | `taut (std.net.http)` | 🟡 Submitted (PR Open) | [PR #2175](https://github.com/http-arena/HttpArena/pull/2175) | `taut=v0.8.0` | Http11Probe 170/170 (222/222 0 fail); Docker 16-core gcannon 2.15M baseline / 23.24M req/s pipelined-16 (+9.9% vs Blood v0.0.22) |
-| [Lean Kernel Arena (arena.lean-lang.org) — taut-lean](https://arena.lean-lang.org/) | Formal Verification | `taut-lean` | 🟡 Submitted (PR Open) | [PR #598](https://github.com/leanprover/lean-kernel-arena/pull/598) | `taut=v0.8.0`, `kova=v1.4.0`, `taut-lean=32a0cbb5f2` | 56/56 bugs/ rejected (0 false accepts); Export 3.1.0 & 3.2.0; Std 8T 8.41s / 925MB RSS (8.21x vs leanchecker, 3.55x vs con-ron) |
+| [HttpArena (http-arena.com) — Taut](https://http-arena.com/) | Systems & Web | `taut (std.net.http)` | 🟡 Submitted (PR Open) | [PR #2175](https://github.com/http-arena/HttpArena/pull/2175) | `taut=v0.8.0` | Official 8/8 PASS (baseline 4.18M RPS, async 2.49M, latency-1m 998k p99=163us, connections-1m 1M/1M 0 err p99=73us, Composite 4602.2 #20/56); Http11Probe 170/170 |
+| [Lean Kernel Arena (arena.lean-lang.org) — taut-lean](https://arena.lean-lang.org/) | Formal Verification | `taut-lean` | 🟡 Submitted (PR Open) | [PR #598](https://github.com/leanprover/lean-kernel-arena/pull/598) | `taut=v0.8.0`, `kova=v1.4.0`, `taut-lean=02eb58e0f1` | 56/56 bugs/ rejected (0 false accepts); Export 3.1.0 & 3.2.0; Std 8T 8.41s / 925MB RSS (8.21x vs leanchecker, 3.55x vs con-ron) |
+| [Web Frameworks Benchmark (the-benchmarker) — Taut](https://web-frameworks-benchmark.vercel.app/) | Systems & Web | `taut (std.net.http / taut-web)` | 🟡 Submitted (PR Open) | [PR #11099](https://github.com/the-benchmarker/web-frameworks/pull/11099) | `taut=v0.8.0`, `kova=v1.4.0` | Upstream V2 Cucumber CI ALL-GREEN (1m19s on 1st push); 246/246 V2 conformance; 4,543 proofs (1,098 BCE); 205 KB bin; 0 unsafe{} |
+| [Related Post Gen Benchmark — Taut](https://github.com/zupat/related_post_gen) | Multi-Language / Community Reach | `taut (std.json + Kova)` | 🟡 Submitted (PR Open) | [PR #631](https://github.com/zupat/related_post_gen/pull/631) | `taut=v0.8.0`, `kova=v1.4.0` | verify.py PASS 5k/20k/60k (bit-exact); 3,311 proofs (726 BCE); pinned v0.8.0+v1.4.0 32.5-38.1ms / 114 KB bin (0 unsafe{}); staged kova+tautc 1.35-2.01x faster |
 
 ---
 
@@ -35,9 +37,7 @@ Central public operations hub managing **Taut** (`taut`, `kova`, `taut-lean`) an
 
 | Board | Direction | Taut Project | Status | Upstream / PR | Pinned | Headline Evidence |
 |---|---|---|---|---|---|---|
-| [Web Frameworks Benchmark (the-benchmarker) — Taut](https://web-frameworks-benchmark.vercel.app/) | Systems & Web | `taut (std.net.http / taut-web)` | 🔜 Queued (Next) | [the-benchmarker/web-frameworks](https://github.com/the-benchmarker/web-frameworks) | `taut=v0.8.0`, `kova=v1.4.0` | V2 6-route conformance 246/246 PASS (Kova & LLVM -O3); 4,543 proofs (1,098 BCE); 205 KB bin; Docker live 6/6 routes verified (110.6 MiB) |
 | [Wasm CoreMark Leaderboard — WasmVM](https://wasm3.github.io/wasm-coremark/) | Sub-Compilers & Runtimes | `wasmvm` | 🔜 Queued (Next) | [wasm3/wasm-coremark](https://github.com/wasm3/wasm-coremark) | `taut=v0.8.0`, `kova=v1.4.0`, `wasmvm=pending-release` | CoreMark 55,127 warm / 56,094 nice 0 (Wave-5 wasmvm@a2ecc28: 54,686 +34.5% under --nice 10; beats Bun 53,666, Node 51,452, Wasmtime 50,775, Deno 46,820); 2.21 MiB CLI + 2.37 MiB libwasmvm.a (14 C-ABI exports), 3.25 MiB warm RSS, 100% Wasm 3.0 |
-| [Related Post Gen Benchmark — Taut](https://github.com/zupat/related_post_gen) | Multi-Language / Community Reach | `taut (std.json + Kova)` | 🔜 Queued (Next) | [zupat/related_post_gen](https://github.com/zupat/related_post_gen) | `taut=v0.8.0`, `kova=v1.4.0` | verify.py PASS 5k/20k/60k (bit-exact); 3,311 proofs (726 BCE); pinned v0.8.0+v1.4.0 36.6ms/453ms/4.04s (111 KB bin); staged kova@ad5ff4c 1.35-1.36x faster on 20k/60k & tautc@3f085787 CoW-hoist 2.01x min on 5k CSR kernel (35.2 KB) |
 
 ---
 
@@ -45,7 +45,7 @@ Central public operations hub managing **Taut** (`taut`, `kova`, `taut-lean`) an
 
 | Board | Tier | Taut Project | Status | Upstream / PR | Pinned | Headline Evidence |
 |---|---|---|---|---|---|---|
-| [Lean Kernel Arena (arena.lean-lang.org) — taut-lean](https://arena.lean-lang.org/) | `submitted` | `taut-lean` | 🟡 Submitted (PR Open) | [PR #598](https://github.com/leanprover/lean-kernel-arena/pull/598) | `taut=v0.8.0`, `kova=v1.4.0`, `taut-lean=32a0cbb5f2` | 56/56 bugs/ rejected (0 false accepts); Export 3.1.0 & 3.2.0; Std 8T 8.41s / 925MB RSS (8.21x vs leanchecker, 3.55x vs con-ron) |
+| [Lean Kernel Arena (arena.lean-lang.org) — taut-lean](https://arena.lean-lang.org/) | `submitted` | `taut-lean` | 🟡 Submitted (PR Open) | [PR #598](https://github.com/leanprover/lean-kernel-arena/pull/598) | `taut=v0.8.0`, `kova=v1.4.0`, `taut-lean=02eb58e0f1` | 56/56 bugs/ rejected (0 false accepts); Export 3.1.0 & 3.2.0; Std 8T 8.41s / 925MB RSS (8.21x vs leanchecker, 3.55x vs con-ron) |
 | [Vericoding Benchmark (AI Formal Code Synthesis)](https://github.com/Beneficial-AI-Foundation/vericoding) | `T1-formal` | `taut + taut skill` | 🔜 Queued (Next) | [Beneficial-AI-Foundation/vericoding](https://github.com/Beneficial-AI-Foundation/vericoding) | `taut=v0.8.0`, `kova=v1.4.0` | 24/24 golden specs PASS (388 proofs: 268 L0 + 120 L1-Z3, 39 BCE, 60 ovf-free, 0 unsafe{}); 43 ms median wall (1.42 s total); 7/7 anti-cheat attacks rejected fail-closed; 100% Pure-Taut harness |
 | [SV-COMP 2027 (Software Verification Competition) — Carve](https://sv-comp.sosy-lab.org/) | `T1-formal` | `carve (C/C++ verify-c) + taut` | 🔜 Queued (Next) | [sosy-lab/benchmarking/fm-tools](https://gitlab.com/sosy-lab/benchmarking/fm-tools) | `taut=v0.8.0`, `carve=pending-release` | carve --verify-c readiness PASS (34/34 vc01-vc34 E2E on carve@e0f9d45): C17 4 PROVED / 1 pre-opt UB REFUTED (37.6ms), -fwrapv contract witness (26.8ms), C++26 P2900 1 PROVED / 1 REFUTED (136.3ms); fm-tools v2.0 YAML mirrored |
 | [VerifyThis (ETAPS Program Verification Competition)](https://verifythis.github.io/) | `T2-formal` | `taut + taut-lean` | 📋 Planned | `verifythis/verifythis.github.io` | `taut=v0.8.0` | Local archive: 8/8 VerifyThis loop challenges proved with 0-sorry Lean 4 export (26 VCs) |
@@ -56,7 +56,7 @@ Central public operations hub managing **Taut** (`taut`, `kova`, `taut-lean`) an
 
 | Board | Tier | Taut Project | Status | Upstream / PR | Pinned | Headline Evidence |
 |---|---|---|---|---|---|---|
-| [Related Post Gen Benchmark — Taut](https://github.com/zupat/related_post_gen) | `T1` | `taut (std.json + Kova)` | 🔜 Queued (Next) | [zupat/related_post_gen](https://github.com/zupat/related_post_gen) | `taut=v0.8.0`, `kova=v1.4.0` | verify.py PASS 5k/20k/60k (bit-exact); 3,311 proofs (726 BCE); pinned v0.8.0+v1.4.0 36.6ms/453ms/4.04s (111 KB bin); staged kova@ad5ff4c 1.35-1.36x faster on 20k/60k & tautc@3f085787 CoW-hoist 2.01x min on 5k CSR kernel (35.2 KB) |
+| [Related Post Gen Benchmark — Taut](https://github.com/zupat/related_post_gen) | `submitted` | `taut (std.json + Kova)` | 🟡 Submitted (PR Open) | [PR #631](https://github.com/zupat/related_post_gen/pull/631) | `taut=v0.8.0`, `kova=v1.4.0` | verify.py PASS 5k/20k/60k (bit-exact); 3,311 proofs (726 BCE); pinned v0.8.0+v1.4.0 32.5-38.1ms / 114 KB bin (0 unsafe{}); staged kova+tautc 1.35-2.01x faster |
 | [Kostya Benchmarks — Taut, Carve (C++), Gantry (Go) & Pivot (Python)](https://github.com/kostya/benchmarks) | `T2-viral` | `taut + carve (C++) + gantry (Go) + pivot (Python)` | 🔜 Queued (Next) | [kostya/benchmarks](https://github.com/kostya/benchmarks) | `taut=v0.8.0`, `kova=v1.4.0` | 4/4 exact parity (12,164 proofs, 0 unsafe{}): Taut matmul(1500) 2.23s on kova@ad5ff4c & 2.37s on Pure-Taut tautc@3f085787 (7.22x vs v0.8.0 tautc, beats C clang -O3 2.73s & LLVM 2.90s!); bf 1.31s; json 766ms; plus carve@e0f9d45 matmul 651ms (2.71x < Clang) & gantry@40c37e5 matmul 2.22s / base64 1.04s (1.48-1.49x < Go) |
 | [Languages Benchmark (benjdd.com) — Taut, Carve, Gantry & Pivot](https://benjdd.com/languages2) | `T2-viral` | `taut + carve (C++) + gantry (Go) + pivot (Python)` | 🔜 Queued (Next) | [bddicken/languages](https://github.com/bddicken/languages) | `taut=v0.8.0`, `kova=v1.4.0` | 4/4 upstream check-output.sh PASS (9,366 proofs, 0 unsafe{}); loops Kova 57.3ms min (within 2.9% of C, 1.44x < LLVM); fib(37) LLVM 46.9ms (ties C/C++); lev Kova 98.7ms; hello 35.7 KB |
 | [Programming Language Benchmarks (hanabi1224) — Taut & Sub-Compilers](https://programming-language-benchmarks.vercel.app/) | `T2-viral` | `taut + carve (C++) + gantry (Go) + pivot (Python)` | 🔜 Queued (Next) | [hanabi1224/Programming-Language-Benchmarks](https://github.com/hanabi1224/Programming-Language-Benchmarks) | `taut=v0.8.0`, `kova=v1.4.0` | 10/10 byte-exact _out diffs PASS (10,348 proofs, 0 unsafe{}); binarytrees(18) 441ms on kova@ad5ff4c / 475ms v1.4.0 (3.07x < Go); mandelbrot(5000) 992ms-1.02s (2.5x < Go, strict IEEE-754); spectral-norm(4000) 458-515ms (< Go); 54-74 KB bins |
