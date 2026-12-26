@@ -418,6 +418,30 @@ fn test_wave4_subcompiler_packs_and_negative_controls() {
         }
     }
 
-    let bad_traversal = """{"schema_version": 1, "pack_id": "gantry-benchmarks", "subcompiler": "gantry", "zero_hack_d84": true, "workloads": [{"id": "a", "source": "../escape.go"}]}"""
+    let bad_traversal = """{"schema_version": 1, "generated_at": "2026-12-26", "pack_id": "gantry-benchmarks", "subcompiler": "gantry", "zero_hack_d84": true, "workloads": [{"id": "a", "source": "../escape.go"}]}"""
     assert parse_wave4_manifest_sources(bad_traversal, "gantry-benchmarks", "gantry", 1).is_err()
+}
+
+@test
+fn test_pages_render_html_escaping_and_live_registry() {
+    assert html_escape("<script>\"a\" & 'b'</script>") == "&lt;script&gt;&quot;a&quot; &amp; &#39;b&#39;&lt;/script&gt;"
+    let Ok(raw) = fs.read("registry/boards.json") else {
+        assert false
+        return
+    }
+    let Ok(reg) = Registry.parse(raw) else {
+        assert false
+        return
+    }
+    let html = reg.render_pages_html()
+    assert html.contains("<!DOCTYPE html>")
+    assert html.contains("meta name=\"color-scheme\" content=\"light dark\"")
+    assert html.contains("commandfor=\"boards-table\"")
+    assert html.contains("role=\"region\"")
+    assert html.contains("role=\"status\"")
+    assert html.contains("https://taut-lang.github.io/taut-arena/")
+    assert html.contains("HttpArena")
+    assert html.contains("Lean Kernel Arena")
+    assert html.contains("Wasmi Benchmarks")
+    assert !html.contains("/Us" ++ "ers/")
 }
