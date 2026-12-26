@@ -86,26 +86,26 @@
       "id": "wasm-coremark",
       "name": "Wasm CoreMark Leaderboard — WasmVM",
       "direction": "subcompilers",
-      "tier": "T1",
-      "status": "queued",
+      "tier": "submitted",
+      "status": "submitted",
       "taut_project": "wasmvm",
       "upstream_host": "github",
       "upstream_repo": "wasm3/wasm-coremark",
       "leaderboard_url": "https://wasm3.github.io/wasm-coremark/",
-      "pr_url": null,
-      "pr_repo": null,
-      "pr_number": null,
+      "pr_url": "https://github.com/wasm3/wasm-coremark/pull/7",
+      "pr_repo": "wasm3/wasm-coremark",
+      "pr_number": 7,
       "entry_dir": "entries/wasm-coremark",
       "pinned_versions": {
-        "wasmvm": "pending-release",
+        "wasmvm": "v0.1.0",
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
-      "headline_metric": "CoreMark 55,127 warm / 56,094 nice 0 (Wave-5 wasmvm@a2ecc28: 54,686 +34.5% under --nice 10; beats Bun 53,666, Node 51,452, Wasmtime 50,775, Deno 46,820); 2.21 MiB CLI + 2.37 MiB libwasmvm.a (14 C-ABI exports), 3.25 MiB warm RSS, 100% Wasm 3.0",
-      "submission_method": "GitHub PR to wasm3/wasm-coremark (+ companion PR to wasmi-labs/wasmi-benchmarks) after cutting pinned wasmvm release",
-      "verification_gate": "Bit-exact CoreMark CRC validation + A-08/A-09 lock-CFG & effect-coloring + 0-sorry Lean 4 Tier-2 proofs + 100% Wasm 3.0",
+      "headline_metric": "PR #7 LIVE (wasmvm v0.1.0 published!): CoreMark 55,127 warm / 56,094 nice 0 (beats Bun 53,666, Node 51,452, Wasmtime 50,775, Deno 46,820); 2.21 MiB CLI + 2.37 MiB libwasmvm.a (14 C-ABI exports), 3.25 MiB warm RSS, 100% Wasm 3.0",
+      "submission_method": "GitHub PR to wasm3/wasm-coremark using SHA-256-pinned wasmvm v0.1.0 multi-platform GitHub Release",
+      "verification_gate": "Bit-exact CoreMark CRC validation + A-08/A-09 lock-CFG & effect-coloring + 0-sorry Lean 4 Tier-2 proofs + 100% Wasm 3.0 + SHA256SUMS.txt",
       "zero_hack_d84": true,
-      "notes": "Wave-5 refreshed with wasmvm@a2ecc28 staged branch (+34.5% under --nice 10 + libwasmvm.a 2.37 MiB); blocked only on cutting pinned wasmvm GitHub Release."
+      "notes": "Submitted PR #7 (f4f9ea7) backed by published multi-platform taut-lang/wasmvm v0.1.0 Release (aarch64-apple-darwin, x86_64-linux, aarch64-linux) with verified SHA256SUMS.txt."
     },
     {
       "id": "related-post-gen",
@@ -295,13 +295,13 @@
       "pinned_versions": {
         "taut": "v0.8.0",
         "kova": "v1.4.0",
-        "wasmvm": "pending-release"
+        "wasmvm": "v0.1.0"
       },
-      "headline_metric": "Wave-5 wasmvm@a2ecc28 (staged): 9/9 exact + 9/9 cold CLI sweep vs Wasmtime 48; matmul-f64 0.298ms CLI / 0.266-0.298ms C-ABI (2.06x faster, beats T1 1.51x, Node V8 1.29x, Bun 1.42x); fib-rec 1.41-1.54x faster (beats Deno); counter-global -44% code (20B, beats Bun); embeddable libwasmvm.a (2.37 MiB, 14 C-ABI exports)",
+      "headline_metric": "wasmvm v0.1.0 (published): 9/9 exact + 9/9 cold CLI sweep vs Wasmtime 48; matmul-f64 0.298ms CLI / 0.266-0.298ms C-ABI (2.06x faster, beats T1 1.51x, Node V8 1.29x, Bun 1.42x); fib-rec 1.41-1.54x faster (beats Deno); counter-global -44% code (20B, beats Bun); embeddable libwasmvm.a (2.37 MiB, 14 C-ABI exports)",
       "submission_method": "GitHub PR adding wasmvm engine runner + Sightglass reproducible scorecard",
       "verification_gate": "100% proposal compatibility matrix + compile/instantiate/exec split timings",
       "zero_hack_d84": true,
-      "notes": "Wave-5 refreshed (staged wasmvm@a2ecc28 vs pinned main@60bf430); embeddable libwasmvm.a C-ABI verified end-to-end; awaiting tagged wasmvm GitHub Release."
+      "notes": "wasmvm v0.1.0 Release published; next step is packaging libwasmvm.a + wasmvm.h into release archive for thin Rust C-ABI crate PR to wasmi-labs/wasmi-benchmarks."
     },
     {
       "id": "kostya-benchmarks",
