@@ -1,0 +1,124 @@
+// entries/vericoding/harness/main.taut — Pure-Taut Vericoding Evaluator CLI (0 Python)
+
+import std.os.args
+import std.os.env
+import std.os.fs
+import std.os.io
+
+pub fn main() Int {
+    let argv = args.program_args()
+    var root_dir = "entries/vericoding"
+    var taut_bin = env.Env.get("TAUT_BIN").unwrap_or("taut")
+    var tautc_bin = env.Env.get("TAUTC_BIN").unwrap_or("")
+    var check_tautc = false
+    var run_anti_cheat = true
+    var do_sync_specs = false
+    var json_out = ""
+    var md_out = ""
+
+    var i = 0
+    while i < argv.len() {
+        let tok = argv[i]
+        if tok == "--root" && i + 1 < argv.len() {
+            root_dir = argv[i + 1]
+            i += 2
+        } else if tok == "--taut-bin" && i + 1 < argv.len() {
+            taut_bin = argv[i + 1]
+            i += 2
+        } else if tok == "--tautc-bin" && i + 1 < argv.len() {
+            tautc_bin = argv[i + 1]
+            check_tautc = true
+            i += 2
+        } else if tok == "--no-anti-cheat" {
+            run_anti_cheat = false
+            i += 1
+        } else if tok == "--anti-cheat" {
+            run_anti_cheat = true
+            i += 1
+        } else if tok == "--sync-specs" {
+            do_sync_specs = true
+            i += 1
+        } else if tok == "--json-out" && i + 1 < argv.len() {
+            json_out = argv[i + 1]
+            i += 2
+        } else if tok == "--md-out" && i + 1 < argv.len() {
+            md_out = argv[i + 1]
+            i += 2
+        } else if tok == "--help" || tok == "-h" {
+            io.println("Usage: vericoding-eval [--root <dir>] [--taut-bin <bin>] [--tautc-bin <bin>] [--anti-cheat|--no-anti-cheat] [--json-out <file>] [--md-out <file>]")
+            return 0
+        } else {
+            io.eprintln(f"unknown argument: {tok}")
+            return 2
+        }
+    }
+
+    let harness = VcHarness.new(root_dir, taut_bin, tautc_bin, check_tautc)
+    if do_sync_specs {
+        match harness.sync_specs() {
+            Ok(n) => {
+                io.println(f"Synced {n} immutable .taut.spec files cleanly.")
+                return 0
+            }
+            Err(msg) => {
+                io.eprintln(f"FAIL: {msg}")
+                return 1
+            }
+        }
+    }
+    let summary = match harness.run_all(run_anti_cheat) {
+        Ok(s) => s
+        Err(msg) => {
+            io.eprintln(f"FAIL: {msg}")
+            return 1
+        }
+    }
+
+    io.println(
+        f"VERICODING EVAL (Pure Taut): {summary.passed_tasks}/{summary.total_tasks} PASS, "
+        ++ f"proofs={summary.total_proofs} (L0={summary.total_l0_proofs}, L1={summary.total_l1_proofs}, "
+        ++ f"BCE={summary.total_bce}, ovf={summary.total_overflow_free}), "
+        ++ f"median={summary.median_wall_ms}ms, total={summary.total_wall_ms}ms, "
+        ++ f"anti-cheat={summary.anti_cheat_rejected}/{summary.anti_cheat_total} rejected"
+    )
+
+    if !json_out.is_empty() {
+        match fs.write(json_out, summary.to_json()) {
+            Ok(_) => io.println(f"Wrote JSON report to {json_out}")
+            Err(_) => {
+                io.eprintln(f"FAIL: cannot write JSON report to {json_out}")
+                return 1
+            }
+        }
+    }
+    if !md_out.is_empty() {
+        match fs.write(md_out, summary.to_markdown()) {
+            Ok(_) => io.println(f"Wrote Markdown report to {md_out}")
+            Err(_) => {
+                io.eprintln(f"FAIL: cannot write Markdown report to {md_out}")
+                return 1
+            }
+        }
+    }
+
+    var k = 0
+    while k < summary.results.len() {
+        let r = summary.results[k]
+        if !r.passed {
+            io.eprintln(f"  FAIL {r.id}: {r.detail}")
+        }
+        k += 1
+    }
+    var a = 0
+    while a < summary.anti_cheat.len() {
+        let ac = summary.anti_cheat[a]
+        if !ac.rejected {
+            io.eprintln(f"  LEAKED {ac.id} ({ac.attack_class}): {ac.detail}")
+        }
+        a += 1
+    }
+
+    let ok = summary.passed_tasks == summary.total_tasks
+        && summary.anti_cheat_rejected == summary.anti_cheat_total
+    if ok { 0 } else { 1 }
+}

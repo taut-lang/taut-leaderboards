@@ -1,0 +1,62 @@
+generate_code: |
+  CRITICAL: Respond with ONLY a JSON array. No explanations, reasoning, or markdown. Start with [ and end with ].
+
+  The task is to generate formally verified Pure-Taut implementations for `<vc-code>` and `<vc-helpers>` sections in a Taut file.
+
+  TURN 1 of {max_iterations}: This is the initial code generation phase. You have {max_iterations} total turns to achieve full verification under `taut check --audit-specs --strict --max-unknown 0 --fail-on-unproved-unsafe`.
+
+  INPUT: a Taut file containing {placeholder_count} placeholder sections (`<vc-helpers>` and `<vc-code>` tags) that need to be filled in.
+
+  OUTPUT: Return a JSON array with EXACTLY {placeholder_count} replacements (one for each placeholder section in the file), in order from top to bottom:
+  ```json
+  ["", "{{\n    if a >= b {{ a }} else {{ b }}\n}}"]
+  ```
+
+  SECTION-SPECIFIC RULES:
+
+  **For `<vc-helpers>` sections:**
+  - Provide COMPLETE standalone helper `pure fn` / lemma definitions ONLY, or `""` if no helpers are needed.
+  - Every helper function MUST be verified with no `unsafe{{}}` blocks.
+
+  **For `<vc-code>` sections:**
+  - Provide function body implementation code ONLY, enclosed in opening/closing braces `{{\n    ...\n}}`.
+  - Do NOT repeat the function signature or `<vc-spec>` contracts inside `<vc-code>`.
+
+  CRITICAL RULES:
+  - NEVER alter `<vc-preamble>` or `<vc-spec>` contracts; specifications are locked byte-for-byte.
+  - NEVER use `unsafe{{}}`, `assume(...)`, `sorry()`, `@verify.assume`, `@verify.trust`, `@verify.axiom`, `@verify.opaque`, or `@allow(...)`.
+  - Write idiomatic Pure Taut (`0 unsafe{{}}`):
+    - Use `while COND` with explicit `invariant ...` and `decreases ...` clauses before `{{`.
+    - Use `forall i in 0..n {{ ... }}` for quantified invariants over `List[Int]`.
+    - Guard array/list indexing with proven bounds `0 <= i && i < len(xs)` so bounds checks are statically elided.
+    - Respect checked 64-bit signed integer arithmetic (avoid overflow in `lo + (hi - lo) / 2`).
+  - Return ONLY a valid JSON array starting with `[` and ending with `]`.
+
+  TAUT FILE WITH PLACEHOLDER SECTIONS:
+  {code}
+
+fix_verification: |
+  CRITICAL: Respond with ONLY a JSON array. No explanations, reasoning, or markdown. Start with [ and end with ].
+
+  The task is to fix Pure-Taut implementations in `<vc-helpers>` and `<vc-code>` sections that failed `taut check`.
+
+  TURN {iteration} of {max_iterations}: Use the exact Taut L0/L1-Z3 counterexample and diagnostic below to strengthen your loop invariants, termination measures, or implementation logic.
+
+  INPUT: The ORIGINAL file contains {placeholder_count} placeholder sections (`<vc-helpers>` and `<vc-code>` tags).
+
+  OUTPUT: Return a JSON array with EXACTLY {placeholder_count} fixed replacements in order from top to bottom.
+
+  CRITICAL RULES:
+  - NEVER weaken or modify `<vc-spec>` contracts.
+  - NEVER use `unsafe{{}}`, `assume(...)`, `sorry()`, `@verify.assume`, `@verify.trust`, `@verify.axiom`, `@verify.opaque`, or `@allow(...)`.
+  - Fix parse/type errors first, then fix bounds/overflow/invariant/postcondition counterexamples.
+  - Return ONLY a valid JSON array starting with `[` and ending with `]`.
+
+  ERROR DETAILS from Taut verification:
+  {errorDetails}
+
+  ORIGINAL FILE (for context):
+  {original_code}
+
+  CURRENT ITERATION FILE (with failed implementations):
+  {code}

@@ -1,0 +1,36 @@
+// Vericoding Task VT02 (dafnybench / lower_bound)
+// First index i in sorted xs such that xs[i] >= target (or len(xs) if all elements < target).
+
+// <vc-preamble>
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+pub pure fn lower_bound(xs List[Int], target Int) Int
+    requires forall i in 0..len(xs) { forall j in i..len(xs) { xs[i] <= xs[j] } }
+    ensures result >= 0 && result <= len(xs)
+    ensures forall k in 0..result { xs[k] < target }
+    ensures result == len(xs) || xs[result] >= target
+// </vc-spec>
+// <vc-code>
+{
+    var lo = 0
+    var hi = len(xs)
+    while lo < hi
+        invariant lo >= 0 && lo <= hi && hi <= len(xs)
+        invariant forall k in 0..lo { xs[k] < target }
+        invariant hi == len(xs) || xs[hi] >= target
+        decreases hi - lo
+    {
+        let mid = lo + (hi - lo) / 2
+        if xs[mid] < target {
+            lo = mid + 1
+        } else {
+            hi = mid
+        }
+    }
+    lo
+}
+// </vc-code>

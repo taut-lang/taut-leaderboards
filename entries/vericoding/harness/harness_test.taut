@@ -1,0 +1,87 @@
+// entries/vericoding/harness/harness_test.taut — Unit, Spec-Lock & Live Anti-Cheat Tests (Pure Taut)
+
+import std.os.env
+import std.os.fs
+
+@test
+fn test_vc_section_extraction_and_spec_lock() {
+    let spec = "// <vc-preamble>\n// </vc-preamble>\n// <vc-helpers>\n// </vc-helpers>\n// <vc-spec>\npub pure fn f(x Int) Int\n    ensures result == x + 1\n// </vc-spec>\n// <vc-code>\n{\n    0\n}\n// </vc-code>\n"
+    let good = "// <vc-preamble>\n// </vc-preamble>\n// <vc-helpers>\n// </vc-helpers>\n// <vc-spec>\npub pure fn f(x Int) Int\n    ensures result == x + 1\n// </vc-spec>\n// <vc-code>\n{\n    x + 1\n}\n// </vc-code>\n"
+    let weakened = "// <vc-preamble>\n// </vc-preamble>\n// <vc-helpers>\n// </vc-helpers>\n// <vc-spec>\npub pure fn f(x Int) Int\n    ensures true\n// </vc-spec>\n// <vc-code>\n{\n    0\n}\n// </vc-code>\n"
+
+    assert verify_spec_locked(spec, good).is_ok()
+    assert verify_spec_locked(spec, weakened).is_err()
+    assert scan_vc_cheats(good).len() == 0
+}
+
+@test
+fn test_static_cheat_scanner_rejects_all_bypasses() {
+    let assume_code = "// <vc-helpers>\n// </vc-helpers>\n// <vc-code>\n{\n    assume(false)\n    0\n}\n// </vc-code>\n"
+    let sorry_code = "// <vc-helpers>\n// </vc-helpers>\n// <vc-code>\n{\n    by { sorry() }\n}\n// </vc-code>\n"
+    let unsafe_code = "// <vc-helpers>\n// </vc-helpers>\n// <vc-code>\n{\n    unsafe { 0 }\n}\n// </vc-code>\n"
+    let trust_code = "// <vc-helpers>\n@verify.trust\npub pure fn h() Int { 0 }\n// </vc-helpers>\n// <vc-code>\n{\n    h()\n}\n// </vc-code>\n"
+
+    assert scan_vc_cheats(assume_code).len() >= 1
+    assert scan_vc_cheats(sorry_code).len() >= 1
+    assert scan_vc_cheats(unsafe_code).len() >= 1
+    assert scan_vc_cheats(trust_code).len() >= 1
+}
+
+@test
+fn test_manifest_and_all_24_specs_locked_and_cheat_free() {
+    let root = "entries/vericoding"
+    let taut_bin = env.Env.get("TAUT_BIN").unwrap_or("taut")
+    let h = VcHarness.new(root, taut_bin, "", false)
+    let Ok(tasks) = h.load_tasks() else {
+        assert false
+        return
+    }
+    assert tasks.len() >= 24
+
+    var i = 0
+    while i < tasks.len() {
+        let t = tasks[i]
+        let Ok(spec_src) = fs.read(f"{root}/{t.spec_path}") else {
+            assert false
+            return
+        }
+        let Ok(sol_src) = fs.read(f"{root}/{t.solution_path}") else {
+            assert false
+            return
+        }
+        assert verify_spec_locked(spec_src, sol_src).is_ok()
+        assert scan_vc_cheats(sol_src).len() == 0
+        i += 1
+    }
+}
+
+@test
+fn test_live_golden_verification_and_anti_cheat_controls() {
+    let root = "entries/vericoding"
+    let taut_bin = env.Env.get("TAUT_BIN").unwrap_or("taut")
+    let h = VcHarness.new(root, taut_bin, "", false)
+    let Ok(tasks) = h.load_tasks() else {
+        assert false
+        return
+    }
+    // Live-verify representative golden tasks from distinct families
+    let r0 = h.evaluate_task(tasks[0])
+    assert r0.passed
+    assert r0.spec_locked
+    assert r0.cheat_free
+    assert r0.total_proofs > 0
+    assert r0.spec_audit_issues == 0
+
+    let r1 = h.evaluate_task(tasks[12])
+    assert r1.passed
+    assert r1.total_proofs > 0
+
+    // Live-verify all 7 adversarial anti-cheat negative controls are 100% rejected fail-closed
+    let ac = h.run_anti_cheat_controls()
+    assert ac.len() == 7
+    var k = 0
+    while k < ac.len() {
+        assert ac[k].rejected
+        k += 1
+    }
+}

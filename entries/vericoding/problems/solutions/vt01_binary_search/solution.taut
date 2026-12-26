@@ -1,0 +1,35 @@
+// Vericoding Task VT01 (dafnybench / VD0000 & verified_cogen / DJ0001)
+// Binary search on a sorted list of integers.
+
+// <vc-preamble>
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+pub pure fn binary_search(xs List[Int], target Int) Int
+    requires forall i in 0..len(xs) { forall j in i..len(xs) { xs[i] <= xs[j] } }
+    ensures result >= -1 && result < len(xs)
+    ensures result < 0 || xs[result] == target
+// </vc-spec>
+// <vc-code>
+{
+    var lo = 0
+    var hi = len(xs) - 1
+    while lo <= hi
+        invariant lo >= 0 && hi < len(xs)
+        decreases hi - lo + 1
+    {
+        let mid = lo + (hi - lo) / 2
+        if xs[mid] == target {
+            return mid
+        } else if xs[mid] < target {
+            lo = mid + 1
+        } else {
+            hi = mid - 1
+        }
+    }
+    -1
+}
+// </vc-code>

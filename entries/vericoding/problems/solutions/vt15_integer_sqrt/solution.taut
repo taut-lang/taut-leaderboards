@@ -1,0 +1,36 @@
+// Vericoding Task VT15 (dafnybench / verina — integer square root)
+// Computes floor(sqrt(n)) for bounded non-negative integers via binary search.
+
+// <vc-preamble>
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+pub pure fn isqrt(n Int) Int
+    requires n >= 0 && n <= 1000000000
+    ensures result >= 0
+    ensures result * result <= n
+    ensures (result + 1) * (result + 1) > n
+// </vc-spec>
+// <vc-code>
+{
+    var lo = 0
+    var hi = 31623
+    while lo + 1 < hi
+        invariant lo >= 0 && lo < hi && hi <= 31623
+        invariant lo * lo <= n
+        invariant hi * hi > n
+        decreases hi - lo
+    {
+        let mid = lo + (hi - lo) / 2
+        if mid * mid <= n {
+            lo = mid
+        } else {
+            hi = mid
+        }
+    }
+    lo
+}
+// </vc-code>

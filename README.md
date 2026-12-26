@@ -12,7 +12,7 @@ Central public operations hub managing **Taut** (`taut`, `kova`, `taut-lean`) an
 
 ## Live Portfolio Summary (2026-12-26)
 
-- **Total Tracked Boards**: **19** (`submitted/merged`: **2**, `queued (T1 next)`: **3**, `planned`: **14**)
+- **Total Tracked Boards**: **19** (`submitted/merged`: **2**, `queued (T1 next)`: **4**, `planned`: **13**)
 - **Balanced Coverage Across All 4 Strategic Directions & All Sub-Compilers**:
   - **Systems & Web**: `2` boards (`taut`)
   - **Formal Verification**: `4` boards (`taut-lean`, `taut`, `carve verify-c`)
@@ -35,7 +35,7 @@ Central public operations hub managing **Taut** (`taut`, `kova`, `taut-lean`) an
 | Board | Direction | Taut Project | Status | Upstream / PR | Pinned | Headline Evidence |
 |---|---|---|---|---|---|---|
 | [Web Frameworks Benchmark (the-benchmarker) — Taut](https://web-frameworks-benchmark.vercel.app/) | Systems & Web | `taut (std.net.http / taut-web)` | 🔜 Queued (Next) | [the-benchmarker/web-frameworks](https://github.com/the-benchmarker/web-frameworks) | `taut=v0.8.0`, `kova=v1.4.0` | V2 6-route conformance 246/246 PASS (Kova & LLVM -O3); 4,543 proofs (1,098 BCE); 205 KB bin; Docker live 6/6 routes verified (110.6 MiB) |
-| [Wasm CoreMark Leaderboard — WasmVM](https://wasm3.github.io/wasm-coremark/) | Sub-Compilers & Runtimes | `wasmvm` | 🔜 Queued (Next) | [wasm3/wasm-coremark](https://github.com/wasm3/wasm-coremark) | `wasmvm=pending-release` | CoreMark 56,094 iter/s (beats Wasmtime 50,228, Node V8 52,150, Bun JSC 54,634), 2.67 MiB binary, 82,374/82,374 (100%) Wasm 3.0 |
+| [Wasm CoreMark Leaderboard — WasmVM](https://wasm3.github.io/wasm-coremark/) | Sub-Compilers & Runtimes | `wasmvm` | 🔜 Queued (Next) | [wasm3/wasm-coremark](https://github.com/wasm3/wasm-coremark) | `taut=v0.8.0`, `kova=v1.4.0`, `wasmvm=pending-release` | CoreMark 55,127 warm / 55,074 cold (56,094 nice 0; beats Bun 53,666, Node V8 51,452, Wasmtime 50,775, Deno 46,820); 2.21 MiB CLI, 3.25 MiB warm RSS, 18,792 proofs, 100% Wasm 3.0 |
 | [Related Post Gen Benchmark — Taut](https://github.com/zupat/related_post_gen) | Multi-Language / Community Reach | `taut (std.json + Kova)` | 🔜 Queued (Next) | [zupat/related_post_gen](https://github.com/zupat/related_post_gen) | `taut=v0.8.0`, `kova=v1.4.0` | verify.py PASS 5k/20k/60k (bit-exact Kova==LLVM); 3,311 proofs (726 BCE); Kova -O3 36.6ms/453ms/4.04s (1.58-4.54x < LLVM), 111 KB bin, 135 MiB RSS |
 
 ---
@@ -45,7 +45,7 @@ Central public operations hub managing **Taut** (`taut`, `kova`, `taut-lean`) an
 | Board | Tier | Taut Project | Status | Upstream / PR | Pinned | Headline Evidence |
 |---|---|---|---|---|---|---|
 | [Lean Kernel Arena (arena.lean-lang.org) — taut-lean](https://arena.lean-lang.org/) | `submitted` | `taut-lean` | 🟡 Submitted (PR Open) | [PR #598](https://github.com/leanprover/lean-kernel-arena/pull/598) | `taut=v0.8.0`, `kova=v1.4.0`, `taut-lean=32a0cbb5f2` | 56/56 bugs/ rejected (0 false accepts); Export 3.1.0 & 3.2.0; Std 8T 8.41s / 925MB RSS (8.21x vs leanchecker, 3.55x vs con-ron) |
-| [Vericoding Benchmark (AI Formal Code Synthesis)](https://github.com/Beneficial-AI-Foundation/vericoding) | `T1-formal` | `taut + taut skill` | 📋 Planned | [Beneficial-AI-Foundation/vericoding](https://github.com/Beneficial-AI-Foundation/vericoding) | `taut=v0.8.0` | Goal: add Taut language track alongside Dafny/Verus/Lean on 12,504-spec corpus demonstrating high first-shot formal verification pass rate |
+| [Vericoding Benchmark (AI Formal Code Synthesis)](https://github.com/Beneficial-AI-Foundation/vericoding) | `T1-formal` | `taut + taut skill` | 🔜 Queued (Next) | [Beneficial-AI-Foundation/vericoding](https://github.com/Beneficial-AI-Foundation/vericoding) | `taut=v0.8.0`, `kova=v1.4.0` | 24/24 golden specs PASS (388 proofs: 268 L0 + 120 L1-Z3, 39 BCE, 60 ovf-free, 0 unsafe{}); 43 ms median wall (1.42 s total); 7/7 anti-cheat attacks rejected fail-closed; 100% Pure-Taut harness |
 | [SV-COMP 2027 (Software Verification Competition) — Carve](https://sv-comp.sosy-lab.org/) | `T1-formal` | `carve (C/C++ verify-c) + taut` | 📋 Planned | [sosy-lab/benchmarking/fm-tools](https://gitlab.com/sosy-lab/benchmarking/fm-tools) | `taut=v0.8.0`, `carve=main` | Local official sv-benchmarks evaluator: 2,027 tasks scanned, +254 score, 100.00% precision (0 WrongTrue, 0 WrongFalse) |
 | [VerifyThis (ETAPS Program Verification Competition)](https://verifythis.github.io/) | `T2-formal` | `taut + taut-lean` | 📋 Planned | `verifythis/verifythis.github.io` | `taut=v0.8.0` | Local archive: 8/8 VerifyThis loop challenges proved with 0-sorry Lean 4 export (26 VCs) |
 
@@ -66,7 +66,7 @@ Central public operations hub managing **Taut** (`taut`, `kova`, `taut-lean`) an
 
 | Board | Tier | Taut Project | Status | Upstream / PR | Pinned | Headline Evidence |
 |---|---|---|---|---|---|---|
-| [Wasm CoreMark Leaderboard — WasmVM](https://wasm3.github.io/wasm-coremark/) | `T1` | `wasmvm` | 🔜 Queued (Next) | [wasm3/wasm-coremark](https://github.com/wasm3/wasm-coremark) | `wasmvm=pending-release` | CoreMark 56,094 iter/s (beats Wasmtime 50,228, Node V8 52,150, Bun JSC 54,634), 2.67 MiB binary, 82,374/82,374 (100%) Wasm 3.0 |
+| [Wasm CoreMark Leaderboard — WasmVM](https://wasm3.github.io/wasm-coremark/) | `T1` | `wasmvm` | 🔜 Queued (Next) | [wasm3/wasm-coremark](https://github.com/wasm3/wasm-coremark) | `taut=v0.8.0`, `kova=v1.4.0`, `wasmvm=pending-release` | CoreMark 55,127 warm / 55,074 cold (56,094 nice 0; beats Bun 53,666, Node V8 51,452, Wasmtime 50,775, Deno 46,820); 2.21 MiB CLI, 3.25 MiB warm RSS, 18,792 proofs, 100% Wasm 3.0 |
 | [HttpArena (http-arena.com) — Gantry (Go)](https://http-arena.com/) | `T1-subcompiler` | `gantry (Go)` | 📋 Planned | [http-arena/HttpArena](https://github.com/http-arena/HttpArena) | `gantry=main` | Standard Go HTTP server compiled natively via Gantry (zero Go toolchain, zero LLVM, 36-246 KB binaries) head-to-head vs official Go 1.27 |
 | [Related Post Gen — Carve (C++), Gantry (Go) & Pivot (Python)](https://github.com/zupat/related_post_gen) | `T1-subcompiler` | `carve (C++) + gantry (Go) + pivot (Python)` | 📋 Planned | [zupat/related_post_gen](https://github.com/zupat/related_post_gen) | `carve=main`, `gantry=main`, `pivot=main` | Compiles/runs upstream C++, Go, and Python entries directly via Carve, Gantry, and Pivot head-to-head vs Clang/GCC, Go 1.27, and CPython/PyPy |
 | [Web Frameworks Benchmark — Gantry (Go) & Carve (C++)](https://web-frameworks-benchmark.vercel.app/) | `T2-subcompiler` | `gantry (Go) + carve (C++)` | 📋 Planned | [the-benchmarker/web-frameworks](https://github.com/the-benchmarker/web-frameworks) | `carve=main`, `gantry=main` | Native Go (Gantry) and C++23 (Carve) HTTP servers competing directly against official Go and Clang/GCC entries |

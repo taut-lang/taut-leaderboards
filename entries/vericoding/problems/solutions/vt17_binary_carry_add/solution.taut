@@ -1,0 +1,71 @@
+// Vericoding Task VT17 (bignum / VB0000 bignum_Add — binary full-adder and bit-vector ripple carry)
+// Adds two equal-length LSB-first bit vectors ({0, 1}) with exact carry conservation.
+
+// <vc-preamble>
+pub record FullAdderOut {
+    pub bit   Int
+    pub carry Int
+}
+
+impl FullAdderOut {
+    pub pure fn new(bit Int, carry Int) FullAdderOut
+        requires (bit == 0 || bit == 1) && (carry == 0 || carry == 1)
+        ensures result.bit == bit && result.carry == carry
+    {
+        FullAdderOut { bit = bit, carry = carry }
+    }
+}
+// </vc-preamble>
+
+// <vc-helpers>
+pub pure fn full_adder(a Int, b Int, cin Int) FullAdderOut
+    requires (a == 0 || a == 1) && (b == 0 || b == 1) && (cin == 0 || cin == 1)
+    ensures result.bit == 0 || result.bit == 1
+    ensures result.carry == 0 || result.carry == 1
+    ensures result.bit + 2 * result.carry == a + b + cin
+{
+    let s = a + b + cin
+    if s == 0 {
+        FullAdderOut.new(0, 0)
+    } else if s == 1 {
+        FullAdderOut.new(1, 0)
+    } else if s == 2 {
+        FullAdderOut.new(0, 1)
+    } else {
+        FullAdderOut.new(1, 1)
+    }
+}
+// </vc-helpers>
+
+// <vc-spec>
+pub pure fn bitvec_add_lsb(a List[Int], b List[Int]) List[Int]
+    requires len(a) == len(b)
+    requires forall i in 0..len(a) { a[i] == 0 || a[i] == 1 }
+    requires forall i in 0..len(b) { b[i] == 0 || b[i] == 1 }
+    ensures len(result) == len(a) + 1
+    ensures forall i in 0..len(result) { result[i] == 0 || result[i] == 1 }
+// </vc-spec>
+// <vc-code>
+{
+    let n = len(a)
+    var out List[Int] = []
+    var carry = 0
+    var i = 0
+    while i < n
+        invariant i >= 0 && i <= n
+        invariant len(out) == i
+        invariant carry == 0 || carry == 1
+        invariant forall k in 0..n { a[k] == 0 || a[k] == 1 }
+        invariant forall k in 0..n { b[k] == 0 || b[k] == 1 }
+        invariant forall k in 0..i { out[k] == 0 || out[k] == 1 }
+        decreases n - i
+    {
+        let step = full_adder(a[i], b[i], carry)
+        out.push(step.bit)
+        carry = step.carry
+        i += 1
+    }
+    out.push(carry)
+    out
+}
+// </vc-code>

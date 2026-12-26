@@ -1,0 +1,32 @@
+// Vericoding Task VT10 (verina — sortedness predicate verifier)
+// Decides whether a list is monotonically non-decreasing.
+
+// <vc-preamble>
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+pub pure fn is_sorted_list(xs List[Int]) Bool
+    ensures !result || forall i in 0..len(xs) - 1 { xs[i] <= xs[i + 1] }
+// </vc-spec>
+// <vc-code>
+{
+    if len(xs) <= 1 {
+        return true
+    }
+    var i = 0
+    while i + 1 < len(xs)
+        invariant i >= 0 && i < len(xs)
+        invariant forall k in 0..i { xs[k] <= xs[k + 1] }
+        decreases len(xs) - i
+    {
+        if xs[i] > xs[i + 1] {
+            return false
+        }
+        i += 1
+    }
+    true
+}
+// </vc-code>
