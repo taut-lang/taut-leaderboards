@@ -22,7 +22,7 @@ pure fn fmt_pr_or_repo(b BoardEntry) Text {
 pure fn fmt_pins(pins List[PinEntry]) Text {
     var sb = text.TextBuilder.new()
     var i = 0
-    while i < len(pins) {
+    while i < pins.len() {
         if i > 0 {
             sb.push(", ")
         }
@@ -42,7 +42,7 @@ pure fn append_table(inout sb text.TextBuilder, rows List[BoardEntry], include_d
     }
     sb.push("|---|---|---|---|---|---|---|\n")
     var i = 0
-    while i < len(rows) {
+    while i < rows.len() {
         let b = rows[i]
         let col2 = if include_direction { b.direction.label() } else { f"`{b.tier}`" }
         sb.push(
@@ -71,7 +71,7 @@ impl Registry {
         var n_planned = 0
 
         var i = 0
-        while i < len(reg.boards) {
+        while i < reg.boards.len() {
             let b = reg.boards[i]
             match b.direction {
                 Direction.SystemsWeb => {
@@ -121,7 +121,7 @@ impl Registry {
 
         sb.push(f"## Live Portfolio Summary ({reg.updated_at})\n\n")
         sb.push(
-            f"- **Total Tracked Boards**: **{len(reg.boards)}** (`submitted/merged`: **{n_submitted}**, `queued (T1 next)`: **{n_queued}**, `planned`: **{n_planned}**)\n"
+            f"- **Total Tracked Boards**: **{reg.boards.len()}** (`submitted/merged`: **{n_submitted}**, `queued (PR-ready)`: **{n_queued}**, `planned`: **{n_planned}**)\n"
         )
         sb.push("- **Balanced Coverage Across All 4 Strategic Directions & All Sub-Compilers**:\n")
         sb.push(f"  - **Systems & Web**: `{c_web}` boards (`taut`)\n")
@@ -147,7 +147,7 @@ impl Registry {
         sb.push("\n---\n\n## 6. Archived / Closed Leaderboards (Excluded)\n\n")
         sb.push("| Upstream Repository | Archived Date | Reason Excluded |\n|---|---|---|\n")
         var e = 0
-        while e < len(reg.archived_exclusions) {
+        while e < reg.archived_exclusions.len() {
             let ex = reg.archived_exclusions[e]
             sb.push(f"| [`{ex.upstream_repo}`](https://github.com/{ex.upstream_repo}) | `{ex.archived_date}` | {ex.reason} |\n")
             e += 1
@@ -163,6 +163,7 @@ impl Registry {
         sb.push("taut build --backend kova tools/leaderboards/main.taut -o build/taut-leaderboards\n")
         sb.push("./build/taut-leaderboards validate\n")
         sb.push("./build/taut-leaderboards sync-readme --check\n")
+        sb.push("./build/taut-leaderboards drift-check --dry-run\n")
         sb.push("./build/taut-leaderboards monitor\n")
         sb.push("```\n")
         sb.finish()
@@ -173,7 +174,13 @@ pub fn sync_readme_file(root_dir Text, reg Registry, check_only Bool) Bool {
     let readme_path = f"{root_dir}/README.md"
     let rendered = reg.render_readme()
     if check_only {
-        let cur = fs.read(readme_path).unwrap_or("")
+        let cur = match fs.read(readme_path) {
+            Ok(s) => s
+            Err(e) => {
+                io.eprintln(f"FAIL: could not read README.md: {e.message()}")
+                return false
+            }
+        }
         if cur != rendered {
             io.eprintln("FAIL: README.md is out of sync with registry/boards.json; run `./build/taut-leaderboards sync-readme`")
             return false
@@ -183,11 +190,11 @@ pub fn sync_readme_file(root_dir Text, reg Registry, check_only Bool) Bool {
     }
     match fs.write(readme_path, rendered) {
         Ok(_) => {
-            io.println(f"Wrote README.md ({len(reg.boards)} boards)")
+            io.println(f"Wrote README.md ({reg.boards.len()} boards)")
             true
         }
-        Err(_) => {
-            io.eprintln("FAIL: could not write README.md")
+        Err(e) => {
+            io.eprintln(f"FAIL: could not write README.md: {e.message()}")
             false
         }
     }

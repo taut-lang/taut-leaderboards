@@ -13,8 +13,8 @@ fn test_registry_parse_valid_and_subcompiler_coverage() {
         return
     }
     assert reg.schema_version == 1
-    assert len(reg.boards) >= 15
-    assert len(reg.archived_exclusions) >= 3
+    assert reg.boards.len() >= 15
+    assert reg.archived_exclusions.len() >= 3
 
     var v = Validator.new(".")
     assert v.validate_all(reg)
@@ -113,4 +113,265 @@ fn test_negative_controls_d84_firewall_and_invalid_schema() {
     let leak3 = "token=ghp" ++ "_1234567890"
     assert scan_firewall_text("doc.md", leak3).is_some()
     assert scan_firewall_text("doc.md", "clean public benchmark entry").is_none()
+}
+
+pure fn has_alert_code(alerts List[DriftAlert], board_id Text, kind DriftAlertKind) Bool {
+    var i = 0
+    while i < alerts.len() {
+        let a = alerts[i]
+        if a.board_id == board_id && a.kind == kind {
+            return true
+        }
+        i += 1
+    }
+    false
+}
+
+@test
+fn test_drift_check_dry_run_and_stale_pin_plus_merged_pr_detection() {
+    // 1. Live registry dry-run baseline produces 0 alerts and deterministic report marker
+    let Ok(raw_reg) = fs.read("registry/boards.json") else {
+        assert false
+        return
+    }
+    let Ok(live_reg) = Registry.parse(raw_reg) else {
+        assert false
+        return
+    }
+    let dry_snap = DriftSnapshot.dry_run_from_registry(live_reg)
+    let dry_report = DriftReport.evaluate(live_reg, dry_snap, true)
+    assert !dry_report.has_alerts()
+    assert dry_report.checked_boards >= 6
+    assert dry_report.checked_prs >= 2
+    assert dry_report.checked_releases == 7
+    let dry_md = dry_report.to_markdown()
+    assert dry_md.contains(DRIFT_TRACKER_MARKER)
+    assert dry_md.contains("ALL CLEAR")
+    let dry_json = dry_report.to_json()
+    assert (dry_json.get_int("alert_count") ?? -1) == 0
+
+    // 2. Synthetic registry with submitted + queued + merged boards to test exact transition & drift alerts
+    let sample_reg_src = """
+    {
+      "schema_version": 1,
+      "updated_at": "2026-12-26",
+      "boards": [
+        {
+          "id": "sub-merged-now",
+          "name": "Submitted PR Now Merged",
+          "direction": "systems-web",
+          "tier": "submitted",
+          "status": "submitted",
+          "taut_project": "taut",
+          "upstream_host": "github",
+          "upstream_repo": "org/arena",
+          "leaderboard_url": "https://example.com/arena",
+          "pr_url": "https://github.com/org/arena/pull/101",
+          "pr_repo": "org/arena",
+          "pr_number": 101,
+          "entry_dir": "entries/http-arena",
+          "pinned_versions": {"taut": "v0.7.0", "kova": "v1.4.0"},
+          "headline_metric": "ok",
+          "submission_method": "pr",
+          "verification_gate": "ci",
+          "zero_hack_d84": true,
+          "notes": "n"
+        },
+        {
+          "id": "sub-troubled",
+          "name": "Submitted PR With Conflict And Failed Check",
+          "direction": "formal",
+          "tier": "submitted",
+          "status": "submitted",
+          "taut_project": "taut-lean",
+          "upstream_host": "github",
+          "upstream_repo": "org/formal",
+          "leaderboard_url": "https://example.com/formal",
+          "pr_url": "https://github.com/org/formal/pull/202",
+          "pr_repo": "org/formal",
+          "pr_number": 202,
+          "entry_dir": "entries/lean-kernel-arena",
+          "pinned_versions": {"taut": "v0.8.0"},
+          "headline_metric": "ok",
+          "submission_method": "pr",
+          "verification_gate": "ci",
+          "zero_hack_d84": true,
+          "notes": "n"
+        },
+        {
+          "id": "queued-wasm",
+          "name": "PR-Ready Board Awaiting Release Pin",
+          "direction": "subcompilers",
+          "tier": "T1",
+          "status": "queued",
+          "taut_project": "wasmvm",
+          "upstream_host": "github",
+          "upstream_repo": "org/wasm",
+          "leaderboard_url": "https://example.com/wasm",
+          "pr_url": null,
+          "pr_repo": null,
+          "pr_number": null,
+          "entry_dir": "entries/wasm-coremark",
+          "pinned_versions": {"wasmvm": "pending-release", "kova": "v1.3.4"},
+          "headline_metric": "ok",
+          "submission_method": "pr",
+          "verification_gate": "ci",
+          "zero_hack_d84": true,
+          "notes": "n"
+        },
+        {
+          "id": "already-merged",
+          "name": "Already Merged Board",
+          "direction": "viral-pl",
+          "tier": "submitted",
+          "status": "merged",
+          "taut_project": "taut",
+          "upstream_host": "github",
+          "upstream_repo": "org/viral",
+          "leaderboard_url": "https://example.com/viral",
+          "pr_url": "https://github.com/org/viral/pull/303",
+          "pr_repo": "org/viral",
+          "pr_number": 303,
+          "entry_dir": "entries/related-post-gen",
+          "pinned_versions": {"taut": "v0.8.0", "kova": "v1.4.0"},
+          "headline_metric": "ok",
+          "submission_method": "pr",
+          "verification_gate": "ci",
+          "zero_hack_d84": true,
+          "notes": "n"
+        }
+      ]
+    }
+    """
+    let Ok(sample_reg) = Registry.parse(sample_reg_src) else {
+        assert false
+        return
+    }
+
+    let snap_src = """
+    {
+      "schema_version": 1,
+      "generated_at": "2026-12-26",
+      "releases": [
+        {"tool": "taut", "latest_tag": "v0.8.0"},
+        {"tool": "kova", "latest_tag": "v1.4.0"},
+        {"tool": "wasmvm", "latest_tag": "v0.1.0"},
+        {"tool": "carve", "latest_tag": null},
+        {"tool": "gantry", "latest_tag": ""},
+        {"tool": "pivot", "latest_tag": ""},
+        {"tool": "taut-lean", "latest_tag": ""}
+      ],
+      "pull_requests": [
+        {
+          "pr_repo": "org/arena",
+          "pr_number": 101,
+          "state": "closed",
+          "merged": true,
+          "mergeable": null,
+          "failed_checks": 0,
+          "last_review_user": "none"
+        },
+        {
+          "pr_repo": "org/formal",
+          "pr_number": 202,
+          "state": "open",
+          "merged": false,
+          "mergeable": false,
+          "failed_checks": 2,
+          "last_review_user": "reviewer-alice"
+        },
+        {
+          "pr_repo": "org/viral",
+          "pr_number": 303,
+          "state": "closed",
+          "merged": true,
+          "mergeable": null,
+          "failed_checks": 0,
+          "last_review_user": "none"
+        }
+      ]
+    }
+    """
+    let Ok(snap) = DriftSnapshot.parse(snap_src) else {
+        assert false
+        return
+    }
+    let rep = DriftReport.evaluate(sample_reg, snap, false)
+    assert rep.has_alerts()
+    assert rep.checked_boards == 4
+    assert rep.checked_prs == 3
+    assert rep.pin_drifts == 3
+    assert rep.pr_transitions == 4
+    assert has_alert_code(rep.alerts, "sub-merged-now", DriftAlertKind.PrMerged)
+    assert has_alert_code(rep.alerts, "sub-merged-now", DriftAlertKind.PinStaleRelease)
+    assert has_alert_code(rep.alerts, "sub-troubled", DriftAlertKind.PrMergeConflict)
+    assert has_alert_code(rep.alerts, "sub-troubled", DriftAlertKind.PrFailedChecks)
+    assert has_alert_code(rep.alerts, "sub-troubled", DriftAlertKind.PrReviewPending)
+    assert has_alert_code(rep.alerts, "queued-wasm", DriftAlertKind.PinReleaseAvailable)
+    assert has_alert_code(rep.alerts, "queued-wasm", DriftAlertKind.PinStaleRelease)
+    assert !has_alert_code(rep.alerts, "already-merged", DriftAlertKind.PrMerged)
+
+    let md = rep.to_markdown()
+    assert md.contains(DRIFT_TRACKER_MARKER)
+    assert md.contains("PR_MERGED")
+    assert md.contains("PIN_STALE_RELEASE")
+    assert md.contains("PIN_RELEASE_AVAILABLE")
+    let js = rep.to_json()
+    assert (js.get_int("alert_count") ?? 0) == 7
+}
+
+@test
+fn test_drift_snapshot_fail_closed_negative_controls() {
+    // 1. Rejects malformed JSON
+    assert DriftSnapshot.parse("{not-json").is_err()
+
+    // 2. Rejects wrong schema_version
+    let bad_ver = """{"schema_version": 2, "generated_at": "2026-12-26", "releases": [], "pull_requests": []}"""
+    match DriftSnapshot.parse(bad_ver) {
+        Ok(_) => {
+            assert false
+        }
+        Err(e) => {
+            assert e.contains("schema_version")
+        }
+    }
+
+    // 3. Rejects unknown release tool
+    let bad_tool = """{"schema_version": 1, "generated_at": "2026-12-26", "releases": [{"tool": "bogus", "latest_tag": "v1.0.0"}], "pull_requests": []}"""
+    match DriftSnapshot.parse(bad_tool) {
+        Ok(_) => {
+            assert false
+        }
+        Err(e) => {
+            assert e.contains("unknown release tool")
+        }
+    }
+
+    // 4. Rejects release tag containing whitespace
+    let bad_tag = """{"schema_version": 1, "generated_at": "2026-12-26", "releases": [{"tool": "taut", "latest_tag": "v0.8.0 evil"}], "pull_requests": []}"""
+    match DriftSnapshot.parse(bad_tag) {
+        Ok(_) => {
+            assert false
+        }
+        Err(e) => {
+            assert e.contains("invalid release tag")
+        }
+    }
+
+    // 5. Rejects inconsistent PR state (merged=true while state='open')
+    let bad_pr = """{"schema_version": 1, "generated_at": "2026-12-26", "releases": [], "pull_requests": [{"pr_repo": "a/b", "pr_number": 7, "state": "open", "merged": true, "failed_checks": 0}]}"""
+    match DriftSnapshot.parse(bad_pr) {
+        Ok(_) => {
+            assert false
+        }
+        Err(e) => {
+            assert e.contains("inconsistent PR snapshot")
+        }
+    }
+
+    // 6. Rejects negative failed_checks and non-positive pr_number
+    let bad_chk = """{"schema_version": 1, "generated_at": "2026-12-26", "releases": [], "pull_requests": [{"pr_repo": "a/b", "pr_number": 7, "state": "open", "merged": false, "failed_checks": -1}]}"""
+    assert DriftSnapshot.parse(bad_chk).is_err()
+    let bad_num = """{"schema_version": 1, "generated_at": "2026-12-26", "releases": [], "pull_requests": [{"pr_repo": "a/b", "pr_number": 0, "state": "open", "merged": false, "failed_checks": 0}]}"""
+    assert DriftSnapshot.parse(bad_num).is_err()
 }

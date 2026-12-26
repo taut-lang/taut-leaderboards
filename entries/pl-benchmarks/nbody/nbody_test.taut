@@ -1,0 +1,11 @@
+// entries/pl-benchmarks/nbody/nbody_test.taut — Unit Tests (`live=0`)
+
+@test
+fn test_nbody_upstream_outputs() {
+    let (e0_1k, e1_1k) = run_nbody(1000)
+    assert f"{e0_1k:.9f}" == "-0.169075164"
+    assert f"{e1_1k:.9f}" == "-0.169087605"
+    let (e0_10k, e1_10k) = run_nbody(10000)
+    assert f"{e0_10k:.9f}" == "-0.169075164"
+    assert f"{e1_10k:.9f}" == "-0.169016441"
+}

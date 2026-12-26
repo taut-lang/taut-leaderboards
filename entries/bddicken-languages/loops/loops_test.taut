@@ -1,0 +1,13 @@
+// entries/bddicken-languages/loops/loops_test.taut — Unit Tests (`live=0`)
+
+@test
+fn test_loops_exact_range() {
+    let v0 = loops_with_seed(40, 0)
+    assert v0 == 195000
+    let v_mid = loops_with_seed(40, 1234)
+    assert v_mid == 196234
+    let v_max = loops_with_seed(40, 9999)
+    assert v_max == 204999
+    let live = loops(40)
+    assert live >= 195000 && live <= 204999
+}

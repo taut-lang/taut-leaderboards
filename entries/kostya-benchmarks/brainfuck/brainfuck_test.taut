@@ -1,0 +1,8 @@
+// entries/kostya-benchmarks/brainfuck/brainfuck_test.taut — Unit Tests (`live=0`)
+
+@test
+fn test_kostya_brainfuck_self_check_and_negative_controls() {
+    assert verify_self().is_ok()
+    assert BfProgram.parse("[+++").is_err()
+    assert BfProgram.parse("+++]").is_err()
+}

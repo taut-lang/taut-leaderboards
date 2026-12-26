@@ -1,0 +1,11 @@
+// entries/kostya-benchmarks/matmul/matmul_test.taut — Unit Tests (`live=0`)
+
+@test
+fn test_kostya_matmul_reference_values() {
+    let v101 = calc_matmul(101)
+    let diff = if v101 - (-18.67) < 0.0 { -(v101 - (-18.67)) } else { v101 - (-18.67) }
+    assert diff < 0.01
+    assert f"{v101:.6f}" == "-18.671667"
+    let v100 = calc_matmul(100)
+    assert f"{v100:.6f}" == "-18.671667"
+}

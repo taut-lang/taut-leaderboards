@@ -1,0 +1,16 @@
+// entries/pl-benchmarks/mandelbrot/mandelbrot_test.taut — Unit Tests (`live=0`)
+
+@test
+fn test_mandelbrot_upstream_md5_outputs() {
+    let (s1, h1) = run_mandelbrot(1)
+    assert s1 == 8
+    assert h1 == "345a5154c0ca99c0bb0a2c25713771b5"
+
+    let (s200, h200) = run_mandelbrot(200)
+    assert s200 == 200
+    assert h200 == "b824dffc8980089e4fe9f8e95ff460e5"
+
+    let (s500, h500) = run_mandelbrot(500)
+    assert s500 == 504
+    assert h500 == "15c00e9a39837854b019d7d1c4c04d30"
+}

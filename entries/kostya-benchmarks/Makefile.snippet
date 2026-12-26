@@ -1,0 +1,33 @@
+# Upstream kostya/benchmarks Makefile snippets (common/commands.mk + per-benchmark Makefiles)
+
+# --- common/commands.mk ---
+TAUT_KOVA_BUILD = taut build --backend kova --opt O3 $^ -o $@
+TAUT_LLVM_BUILD = taut build --backend llvm --opt O3 $^ -o $@
+
+# --- base64/Makefile ---
+# executables += target/base64_taut_kova target/base64_taut_llvm
+target/base64_taut_kova: test.taut | target
+	$(TAUT_KOVA_BUILD)
+target/base64_taut_llvm: test.taut | target
+	$(TAUT_LLVM_BUILD)
+
+# --- matmul/Makefile ---
+# executables += target/matmul_taut_kova target/matmul_taut_llvm
+target/matmul_taut_kova: matmul.taut | target
+	$(TAUT_KOVA_BUILD)
+target/matmul_taut_llvm: matmul.taut | target
+	$(TAUT_LLVM_BUILD)
+
+# --- brainfuck/Makefile ---
+# executables += target/bin_taut_kova target/bin_taut_llvm
+target/bin_taut_kova: bf.taut | target
+	$(TAUT_KOVA_BUILD)
+target/bin_taut_llvm: bf.taut | target
+	$(TAUT_LLVM_BUILD)
+
+# --- json/Makefile ---
+# executables += target/json_taut_kova target/json_taut_llvm
+target/json_taut_kova: test.taut | target
+	$(TAUT_KOVA_BUILD)
+target/json_taut_llvm: test.taut | target
+	$(TAUT_LLVM_BUILD)

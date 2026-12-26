@@ -1,0 +1,143 @@
+// entries/bddicken-languages/levenshtein/run.taut — bddicken/languages In-Process Runner for `levenshtein`
+
+import std.math
+import std.os.args
+import std.os.fs
+import std.os.io
+import std.text
+import std.time
+
+pure fn parse_non_neg_int(raw Text) Option[Int] {
+    let s = raw.trim()
+    if s.is_empty() {
+        return None
+    }
+    var acc = 0
+    var i = 0
+    while i < s.len()
+        invariant i >= 0 && i <= s.len()
+        invariant acc >= 0
+    {
+        let b = s.byte_at(i)
+        if b < 48 || b > 57 {
+            return None
+        }
+        if acc > 922337203685477580 {
+            return None
+        }
+        acc = acc * 10 + (b - 48)
+        i += 1
+    }
+    Some(acc)
+}
+
+pure fn format_stats_csv(samples List[Int], last_result Int) Text {
+    let count = samples.len()
+    if count == 0 {
+        return f"0.000000,0.000000,0.000000,0.000000,0,{last_result}"
+    }
+    var sum_ms = 0.0
+    var min_ms = (samples[0].as(Float)) / 1000000.0
+    var max_ms = min_ms
+    var i = 0
+    while i < count
+        invariant i >= 0 && i <= count
+    {
+        let ms = (samples[i].as(Float)) / 1000000.0
+        sum_ms += ms
+        if ms < min_ms {
+            min_ms = ms
+        }
+        if ms > max_ms {
+            max_ms = ms
+        }
+        i += 1
+    }
+    let mean_ms = sum_ms / (count.as(Float))
+    var sum_sq = 0.0
+    var j = 0
+    while j < count
+        invariant j >= 0 && j <= count
+    {
+        let diff = (samples[j].as(Float)) / 1000000.0 - mean_ms
+        sum_sq += diff * diff
+        j += 1
+    }
+    let std_dev_ms = math.sqrt_nonnegative_float(sum_sq / (count.as(Float)))
+    f"{mean_ms:.6f},{std_dev_ms:.6f},{min_ms:.6f},{max_ms:.6f},{count},{last_result}"
+}
+
+fn run_bench_levenshtein(words List[Text], run_ms Int) Text
+    requires run_ms >= 0
+{
+    if run_ms == 0 {
+        return ""
+    }
+    let run_ns = run_ms * 1000000
+    var total_elapsed = 0
+    var samples List[Int] = []
+    var last_dists List[Int] = []
+    if run_ms > 1 {
+        io.eprint(".")
+    }
+    var last_status = time.monotonic_ns()
+    while total_elapsed < run_ns {
+        let t0 = time.monotonic_ns()
+        last_dists = pairwise_distances(words)
+        let t1 = time.monotonic_ns()
+        if run_ms > 1 && t0 - last_status > 1000000000 {
+            last_status = t1
+            io.eprint(".")
+        }
+        let elapsed = if t1 >= t0 { t1 - t0 } else { 0 }
+        total_elapsed = wrapping { total_elapsed + elapsed }
+        samples.push(elapsed)
+    }
+    if run_ms > 1 {
+        io.eprintln("")
+    }
+    // Sum distances outside the timed benchmark loop (matches C/Clojure reference harness)
+    var sum = 0
+    var k = 0
+    while k < last_dists.len()
+        invariant k >= 0 && k <= last_dists.len()
+    {
+        sum = wrapping { sum + last_dists[k] }
+        k += 1
+    }
+    format_stats_csv(samples, sum)
+}
+
+pub fn main() Int {
+    let argv = args.program_args()
+    if argv.len() < 3 {
+        io.eprintln("Usage: run <run_ms> <warmup_ms> <input_file>")
+        return 1
+    }
+    let Some(run_ms) = parse_non_neg_int(argv[0]) else {
+        io.eprintln("invalid run_ms")
+        return 1
+    }
+    let Some(warmup_ms) = parse_non_neg_int(argv[1]) else {
+        io.eprintln("invalid warmup_ms")
+        return 1
+    }
+    if run_ms < 0 || warmup_ms < 0 || run_ms > 86400000 || warmup_ms > 86400000 {
+        io.eprintln("duration out of range")
+        return 1
+    }
+    let raw = match fs.read(argv[2]) {
+        Ok(s) => s
+        Err(e) => {
+            io.eprintln(f"failed to read {argv[2]}: {e.message()}")
+            return 1
+        }
+    }
+    let words = split_non_empty_lines(raw)
+    if warmup_ms > 0 {
+        discard run_bench_levenshtein(words, warmup_ms)
+    }
+    let csv = run_bench_levenshtein(words, run_ms)
+    io.println(csv)
+    0
+}

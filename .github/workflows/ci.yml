@@ -50,15 +50,21 @@ jobs:
           echo "TAUT_STD_DIR=/tmp/taut-toolchain/taut/share/taut/std" >> "$GITHUB_ENV"
           echo "KOVA_BIN=/tmp/taut-toolchain/kova/bin/kova" >> "$GITHUB_ENV"
 
-      - name: Verify Zero Python Scripts Policy
+      - name: Verify Zero Python Scripts & Zero Unsafe Policy
         run: |
+          set -euo pipefail
           PY_COUNT=$(git ls-files '*.py' | wc -l | tr -d ' ')
           if [ "$PY_COUNT" != "0" ]; then
             echo "FAIL: expected 0 tracked .py files (100% Pure Taut), found $PY_COUNT" >&2
             git ls-files '*.py' >&2
             exit 1
           fi
-          echo "PASS: 0 tracked .py files"
+          if grep -rn --include='*.taut' -E '^[[:space:]]*([^/]|/[^/])*\bunsafe[[:space:]]*\{' tools/ entries/bddicken-languages/ entries/pl-benchmarks/ entries/kostya-benchmarks/ >/dev/null 2>&1; then
+            echo "FAIL: forbidden unsafe{} block found in tools or Wave-3 entries" >&2
+            grep -rn --include='*.taut' -E '^[[:space:]]*([^/]|/[^/])*\bunsafe[[:space:]]*\{' tools/ entries/bddicken-languages/ entries/pl-benchmarks/ entries/kostya-benchmarks/ >&2
+            exit 1
+          fi
+          echo "PASS: 0 tracked .py files, 0 unsafe{} blocks"
 
       - name: Format, formally verify, test & build Pure-Taut CLI
         run: |
@@ -69,21 +75,45 @@ jobs:
           mkdir -p build
           taut build --backend kova tools/leaderboards/main.taut -o build/taut-leaderboards
 
+      - name: Verify & test Wave-3 multi-language Pure-Taut entries (live=0)
+        run: |
+          set -euo pipefail
+          taut fmt --check entries/bddicken-languages entries/pl-benchmarks entries/kostya-benchmarks
+          taut test --backend kova entries/bddicken-languages/loops/loops_test.taut
+          taut test --backend kova entries/bddicken-languages/fibonacci/fibonacci_test.taut
+          taut test --backend kova entries/bddicken-languages/levenshtein/levenshtein_test.taut
+          taut check entries/bddicken-languages/hello-world/run.taut
+          taut check entries/bddicken-languages/lib/benchmark.taut
+          taut test --backend kova entries/pl-benchmarks/spectral-norm/spectral_norm_test.taut
+          taut test --backend kova entries/pl-benchmarks/nbody/nbody_test.taut
+          taut test --backend kova entries/pl-benchmarks/binarytrees/binarytrees_test.taut
+          taut test --backend kova entries/pl-benchmarks/mandelbrot/mandelbrot_test.taut
+          taut test --backend kova entries/kostya-benchmarks/base64/base64_test.taut
+          taut test --backend kova entries/kostya-benchmarks/matmul/matmul_test.taut
+          taut test --backend kova entries/kostya-benchmarks/brainfuck/brainfuck_test.taut
+          taut test --backend kova entries/kostya-benchmarks/json/json_test.taut
+
       - name: Validate registry, entry mirrors, sub-compiler coverage & firewall
         run: ./build/taut-leaderboards validate
 
       - name: Verify README.md is synced with registry/boards.json
         run: ./build/taut-leaderboards sync-readme --check
 
+      - name: Verify Pure-Taut drift-check (--dry-run)
+        run: ./build/taut-leaderboards drift-check --dry-run --fail-on-alerts --json-out drift_report.json --md-out drift_report.md
+
       - name: Non-blocking upstream PR & release drift snapshot
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./build/taut-leaderboards monitor --json-out monitor_report.json || true
 
-      - name: Upload monitor snapshot
+      - name: Upload monitor & drift snapshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: monitor-snapshot
-          path: monitor_report.json
+          path: |
+            monitor_report.json
+            drift_report.json
+            drift_report.md
           if-no-files-found: ignore

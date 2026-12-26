@@ -1,0 +1,248 @@
+// entries/kostya-benchmarks/brainfuck/main.taut — Pure-Taut Brainfuck Interpreter (`0 unsafe{}`)
+//
+// Strictly conforms to kostya/benchmarks/brainfuck rules:
+//   - Tape starts at size 1 and doubles dynamically on rightward movement
+//   - Interprets every instruction one by one (zero instruction squashing / zero-loop hacks)
+//   - Self-verifies Fletcher-16-mod-255 checksum on Hello World before timed execution
+//   - Honors QUIET env var (`Output checksum: <n>`) or prints each byte immediately to stdout
+
+import std.os.args
+import std.os.env
+import std.os.fs
+import std.os.io
+import std.os.net
+import std.text
+
+@derive(Eq)
+pub enum BfOp {
+    Inc
+    Dec
+    Next
+    Prev
+    Print
+    Jz
+    Jnz
+}
+
+pub record BfPrinter {
+    pub sum1  Int
+    pub sum2  Int
+    pub quiet Bool
+}
+
+impl BfPrinter {
+    pub pure fn new(quiet Bool) BfPrinter {
+        BfPrinter { sum1 = 0, sum2 = 0, quiet = quiet }
+    }
+
+    pub fn emit(inout self, n Int) {
+        if self.quiet {
+            let s1 = (self.sum1 + n) % 255
+            let s1_norm = if s1 < 0 { s1 + 255 } else { s1 }
+            let s2 = (self.sum2 + s1_norm) % 255
+            self.sum1 = s1_norm
+            self.sum2 = if s2 < 0 { s2 + 255 } else { s2 }
+        } else {
+            let b = n & 255
+            if b >= 0 && b <= 255 {
+                io.print(Text.from_byte(b.as(UInt8)))
+            }
+        }
+    }
+
+    pub pure fn checksum(self) Int {
+        (self.sum2 << 8) | self.sum1
+    }
+}
+
+pub record BfProgram {
+    pub ops   List[BfOp]
+    pub jumps List[Int]
+}
+
+impl BfProgram {
+    pub pure fn parse(code Text) Result[BfProgram, Text] {
+        var ops List[BfOp] = []
+        var jumps List[Int] = []
+        var stack List[Int] = []
+        let n = code.len()
+        var i = 0
+        while i < n
+            invariant i >= 0 && i <= n
+            invariant ops.len() == jumps.len()
+        {
+            let ch = code.byte_at(i)
+            if ch == 43 {
+                ops.push(BfOp.Inc)
+                jumps.push(0)
+            } else if ch == 45 {
+                ops.push(BfOp.Dec)
+                jumps.push(0)
+            } else if ch == 62 {
+                ops.push(BfOp.Next)
+                jumps.push(0)
+            } else if ch == 60 {
+                ops.push(BfOp.Prev)
+                jumps.push(0)
+            } else if ch == 46 {
+                ops.push(BfOp.Print)
+                jumps.push(0)
+            } else if ch == 91 {
+                let open_idx = ops.len()
+                ops.push(BfOp.Jz)
+                jumps.push(0)
+                stack.push(open_idx)
+            } else if ch == 93 {
+                let Some(open_idx) = stack.pop() else {
+                    return Err("unmatched ']' in brainfuck source")
+                }
+                let close_idx = ops.len()
+                ops.push(BfOp.Jnz)
+                jumps.push(open_idx)
+                if open_idx >= 0 && open_idx < jumps.len() {
+                    jumps[open_idx] = close_idx
+                }
+            }
+            i += 1
+        }
+        if stack.len() > 0 {
+            return Err("unmatched '[' in brainfuck source")
+        }
+        Ok(BfProgram { ops = ops, jumps = jumps })
+    }
+
+    pub fn eval(self, inout printer BfPrinter) {
+        var tape = List.filled(1, 0)
+        var pos = 0
+        var pc = 0
+        let prog_len = self.ops.len()
+        let j_len = self.jumps.len()
+        while pc >= 0 && pc < prog_len {
+            match self.ops[pc] {
+                BfOp.Inc => if pos >= 0 && pos < tape.len() {
+                    tape[pos] = wrapping { tape[pos] + 1 }
+                }
+                BfOp.Dec => if pos >= 0 && pos < tape.len() {
+                    tape[pos] = wrapping { tape[pos] - 1 }
+                }
+                BfOp.Next => {
+                    pos += 1
+                    if pos >= tape.len() {
+                        let cur = tape.len()
+                        var g = 0
+                        while g < cur
+                            invariant g >= 0 && g <= cur
+                        {
+                            tape.push(0)
+                            g += 1
+                        }
+                    }
+                }
+                BfOp.Prev => if pos > 0 {
+                    pos -= 1
+                }
+                BfOp.Print => if pos >= 0 && pos < tape.len() {
+                    printer.emit(tape[pos])
+                }
+                BfOp.Jz => {
+                    let cell = if pos >= 0 && pos < tape.len() { tape[pos] } else { 0 }
+                    if cell <= 0 && pc < j_len {
+                        pc = self.jumps[pc]
+                    }
+                }
+                BfOp.Jnz => {
+                    let cell = if pos >= 0 && pos < tape.len() { tape[pos] } else { 0 }
+                    if cell > 0 && pc < j_len {
+                        pc = self.jumps[pc]
+                    }
+                }
+            }
+            pc += 1
+        }
+    }
+}
+
+fn notify_xtime(msg Text) {
+    match net.TcpStream.connect_timeout("127.0.0.1", 9001, 5) {
+        Ok(stream) => {
+            discard stream.write_text(msg ++ "\n")
+            stream.close()
+        }
+        Err(code) => {
+            if code == 0 {
+                return
+            }
+        }
+    }
+}
+
+pub fn run_bf_quiet_checksum(code Text) Result[Int, Text] {
+    let prog = BfProgram.parse(code)?
+    var printer = BfPrinter.new(true)
+    prog.eval(printer)
+    Ok(printer.checksum())
+}
+
+pub fn text_checksum(s Text) Int {
+    var printer = BfPrinter.new(true)
+    var i = 0
+    while i < s.len()
+        invariant i >= 0 && i <= s.len()
+    {
+        printer.emit(s.byte_at(i))
+        i += 1
+    }
+    printer.checksum()
+}
+
+pub fn verify_self() Result[Bool, Text] {
+    let hello_bf = "++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>.>"
+        ++ "---.+++++++..+++.>>.<-.<.+++.------.--------.>>+.>++."
+    let left = run_bf_quiet_checksum(hello_bf)?
+    let right = text_checksum("Hello World!\n")
+    if left != right {
+        return Err(f"brainfuck self-check failed: {left} != {right}")
+    }
+    Ok(true)
+}
+
+pub fn main() Int {
+    match verify_self() {
+        Ok(_) => {}
+        Err(e) => {
+            io.eprintln(e)
+            return 1
+        }
+    }
+
+    let argv = args.program_args()
+    if argv.len() < 1 {
+        io.eprintln("Expected filename")
+        return 1
+    }
+    let code = match fs.read(argv[0]) {
+        Ok(s) => s
+        Err(e) => {
+            io.eprintln(f"Cannot read {argv[0]}: {e.message()}")
+            return 1
+        }
+    }
+    let quiet = env.Env.get("QUIET").is_some()
+    var printer = BfPrinter.new(quiet)
+
+    notify_xtime("Taut\t0")
+    match BfProgram.parse(code) {
+        Ok(prog) => prog.eval(printer)
+        Err(e) => {
+            notify_xtime("stop")
+            io.eprintln(e)
+            return 1
+        }
+    }
+    notify_xtime("stop")
+
+    if printer.quiet {
+        io.println(f"Output checksum: {printer.checksum()}")
+    }
+    0
+}

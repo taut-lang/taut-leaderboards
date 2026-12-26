@@ -12,7 +12,7 @@ Central public operations hub managing **Taut** (`taut`, `kova`, `taut-lean`) an
 
 ## Live Portfolio Summary (2026-12-26)
 
-- **Total Tracked Boards**: **19** (`submitted/merged`: **2**, `queued (T1 next)`: **4**, `planned`: **13**)
+- **Total Tracked Boards**: **19** (`submitted/merged`: **2**, `queued (PR-ready)`: **7**, `planned`: **10**)
 - **Balanced Coverage Across All 4 Strategic Directions & All Sub-Compilers**:
   - **Systems & Web**: `2` boards (`taut`)
   - **Formal Verification**: `4` boards (`taut-lean`, `taut`, `carve verify-c`)
@@ -56,9 +56,9 @@ Central public operations hub managing **Taut** (`taut`, `kova`, `taut-lean`) an
 | Board | Tier | Taut Project | Status | Upstream / PR | Pinned | Headline Evidence |
 |---|---|---|---|---|---|---|
 | [Related Post Gen Benchmark — Taut](https://github.com/zupat/related_post_gen) | `T1` | `taut (std.json + Kova)` | 🔜 Queued (Next) | [zupat/related_post_gen](https://github.com/zupat/related_post_gen) | `taut=v0.8.0`, `kova=v1.4.0` | verify.py PASS 5k/20k/60k (bit-exact Kova==LLVM); 3,311 proofs (726 BCE); Kova -O3 36.6ms/453ms/4.04s (1.58-4.54x < LLVM), 111 KB bin, 135 MiB RSS |
-| [Kostya Benchmarks — Taut, Carve (C++), Gantry (Go) & Pivot (Python)](https://github.com/kostya/benchmarks) | `T2-viral` | `taut + carve (C++) + gantry (Go) + pivot (Python)` | 📋 Planned | [kostya/benchmarks](https://github.com/kostya/benchmarks) | `taut=v0.8.0`, `kova=v1.4.0` | Classic compute suite (Base64, JSON, Matmul, Brainfuck, Havlak) comparing Taut + Carve/Gantry/Pivot against C/Rust/Zig/Go/Python |
-| [Languages Benchmark (benjdd.com) — Taut, Carve, Gantry & Pivot](https://benjdd.com/languages2) | `T2-viral` | `taut + carve (C++) + gantry (Go) + pivot (Python)` | 📋 Planned | [bddicken/languages](https://github.com/bddicken/languages) | `taut=v0.8.0`, `kova=v1.4.0` | Loops, Fibonacci, Levenshtein parity with C/Zig/Rust + direct Carve/Gantry/Pivot comparisons |
-| [Programming Language Benchmarks (hanabi1224) — Taut & Sub-Compilers](https://programming-language-benchmarks.vercel.app/) | `T2-viral` | `taut + carve (C++) + gantry (Go) + pivot (Python)` | 📋 Planned | [hanabi1224/Programming-Language-Benchmarks](https://github.com/hanabi1224/Programming-Language-Benchmarks) | `taut=v0.8.0`, `kova=v1.4.0` | Modern CI-automated Benchmarks Game successor with memory & runtime charts |
+| [Kostya Benchmarks — Taut, Carve (C++), Gantry (Go) & Pivot (Python)](https://github.com/kostya/benchmarks) | `T2-viral` | `taut + carve (C++) + gantry (Go) + pivot (Python)` | 🔜 Queued (Next) | [kostya/benchmarks](https://github.com/kostya/benchmarks) | `taut=v0.8.0`, `kova=v1.4.0` | 4/4 exact parity (base64, matmul, brainfuck, json; 12,164 proofs, 0 unsafe{}); matmul(1500) 2.90s LLVM / 3.03s Kova (within 6.2% of C); bf(bench.b) Kova 1.77s (1.46x < LLVM); json 524k 665ms |
+| [Languages Benchmark (benjdd.com) — Taut, Carve, Gantry & Pivot](https://benjdd.com/languages2) | `T2-viral` | `taut + carve (C++) + gantry (Go) + pivot (Python)` | 🔜 Queued (Next) | [bddicken/languages](https://github.com/bddicken/languages) | `taut=v0.8.0`, `kova=v1.4.0` | 4/4 upstream check-output.sh PASS (9,366 proofs, 0 unsafe{}); loops Kova 57.3ms min (within 2.9% of C, 1.44x < LLVM); fib(37) LLVM 46.9ms (ties C/C++); lev Kova 98.7ms; hello 35.7 KB |
+| [Programming Language Benchmarks (hanabi1224) — Taut & Sub-Compilers](https://programming-language-benchmarks.vercel.app/) | `T2-viral` | `taut + carve (C++) + gantry (Go) + pivot (Python)` | 🔜 Queued (Next) | [hanabi1224/Programming-Language-Benchmarks](https://github.com/hanabi1224/Programming-Language-Benchmarks) | `taut=v0.8.0`, `kova=v1.4.0` | 10/10 byte-exact _out diffs PASS (10,348 proofs, 0 unsafe{}); binarytrees(18) Kova 475ms (2.85x < Go, 1.48x < LLVM); spectral-norm(4000) Kova 458ms (< LLVM & Go); mandelbrot(5000) 1.36s (1.87x < Go, strict IEEE-754); 54-74 KB bins |
 
 ---
 
@@ -100,5 +100,6 @@ taut test --backend kova tools/leaderboards/leaderboards_test.taut
 taut build --backend kova tools/leaderboards/main.taut -o build/taut-leaderboards
 ./build/taut-leaderboards validate
 ./build/taut-leaderboards sync-readme --check
+./build/taut-leaderboards drift-check --dry-run
 ./build/taut-leaderboards monitor
 ```

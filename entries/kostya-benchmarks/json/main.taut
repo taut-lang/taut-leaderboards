@@ -1,0 +1,140 @@
+// entries/kostya-benchmarks/json/main.taut — Pure-Taut JSON Coordinates Benchmark (`0 unsafe{}`)
+//
+// Matches kostya/benchmarks/json contract:
+//   - Self-checks key-order-independent Coordinate parsing before timed execution
+//   - Zero-AST streaming deserialization via `@derive(Deserialize)` + `std.encoding.json.from_json_string`
+//   - Reads CLI arg, `KOSTYA_JSON_FILE`, or default upstream `1.json` in temp dir
+//   - Optional xtime.rb TCP 127.0.0.1:9001 start/stop notification
+
+import std.encoding.json
+import std.encoding.serde
+import std.os.args
+import std.os.env
+import std.os.fs
+import std.os.io
+import std.os.net
+import std.os.path
+import std.text
+
+@derive(Deserialize)
+pub record Coordinate {
+    pub x Float
+    pub y Float
+    pub z Float
+}
+
+@derive(Deserialize)
+pub record CoordPayload {
+    pub coordinates List[Coordinate]
+}
+
+impl Coordinate {
+    pub pure fn eq_exact(self, other Coordinate) Bool {
+        self.x == other.x && self.y == other.y && self.z == other.z
+    }
+}
+
+fn notify_xtime(msg Text) {
+    match net.TcpStream.connect_timeout("127.0.0.1", 9001, 5) {
+        Ok(stream) => {
+            discard stream.write_text(msg ++ "\n")
+            stream.close()
+        }
+        Err(code) => {
+            if code == 0 {
+                return
+            }
+        }
+    }
+}
+
+pub pure fn calc_average_coord(src Text) Result[Coordinate, Text] {
+    let parsed = match json.from_json_string[CoordPayload](src) {
+        Ok(v) => v
+        Err(e) => {
+            return Err(f"JSON decode error: {e.message}")
+        }
+    }
+    let n = parsed.coordinates.len()
+    if n == 0 {
+        return Err("empty coordinates array")
+    }
+    var sx = 0.0
+    var sy = 0.0
+    var sz = 0.0
+    var i = 0
+    while i < n
+        invariant i >= 0 && i <= n
+    {
+        let c = parsed.coordinates[i]
+        sx += c.x
+        sy += c.y
+        sz += c.z
+        i += 1
+    }
+    let nf = n.as(Float)
+    Ok(Coordinate { x = sx / nf, y = sy / nf, z = sz / nf })
+}
+
+pub pure fn verify_self() Result[Bool, Text] {
+    let expected = Coordinate { x = 2.0, y = 0.5, z = 0.25 }
+    let cases = [
+        "{\"coordinates\":[{\"x\":2.0,\"y\":0.5,\"z\":0.25}]}",
+        "{\"coordinates\":[{\"y\":0.5,\"x\":2.0,\"z\":0.25}]}"
+    ]
+    var i = 0
+    while i < cases.len()
+        invariant i >= 0 && i <= cases.len()
+    {
+        let got = calc_average_coord(cases[i])?
+        if !got.eq_exact(expected) {
+            return Err("coordinate self-check mismatch")
+        }
+        i += 1
+    }
+    Ok(true)
+}
+
+fn default_json_path() Text {
+    match env.Env.get("KOSTYA_JSON_FILE") {
+        Some(p) => p
+        None => {
+            let dir = env.Env.get("KOSTYA_JSON_DIR") ?? path.Path.join("/", "tmp")
+            path.Path.join(dir, "1.json")
+        }
+    }
+}
+
+pub fn main() Int {
+    match verify_self() {
+        Ok(_) => {}
+        Err(e) => {
+            io.eprintln(e)
+            return 1
+        }
+    }
+
+    let argv = args.program_args()
+    let json_path = if argv.len() > 0 { argv[0] } else { default_json_path() }
+    let raw = match fs.read(json_path) {
+        Ok(s) => s
+        Err(e) => {
+            io.eprintln(f"Cannot read {json_path}: {e.message()}")
+            return 1
+        }
+    }
+
+    notify_xtime("Taut\t0")
+    let res = match calc_average_coord(raw) {
+        Ok(c) => c
+        Err(e) => {
+            notify_xtime("stop")
+            io.eprintln(e)
+            return 1
+        }
+    }
+    notify_xtime("stop")
+
+    io.println(f"Coordinate {{ x: {res.x}, y: {res.y}, z: {res.z} }}")
+    0
+}
