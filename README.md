@@ -4,8 +4,9 @@
 
 Central public operations hub managing **Taut** (`taut`, `kova`, `taut-lean`) and sub-compiler/runtime (**C++ `carve`**, **Python `pivot`**, **Go `gantry`**, **Wasm 3.0 `wasmvm`**) submissions across external public leaderboards under strict **`D-84` Zero-Benchmark-Hack** rules.
 
-- **100% Pure-Taut Dogfooding (`0` Python)**: Registry schema validation, `README.md` sync, public/private firewall checks, and daily GitHub API upstream monitoring all run as formally verified Pure-Taut code compiled by `taut v0.8.0` + `kova v1.4.0`.
-- **Companion R&D Repository**: [`taut-lang/taut-arena`](https://github.com/taut-lang/taut-arena) (internal frontier radar, peer baselines, and local benchmark harnesses).
+- **Live GitHub Pages Portal**: [`https://taut-lang.github.io/taut-leaderboards/`](https://taut-lang.github.io/taut-leaderboards/) (auto-built from `registry/boards.json` by `tools/leaderboards/pages_render.taut` via [`pages.yml`](.github/workflows/pages.yml)).
+- **100% Pure-Taut Dogfooding (`0` Python)**: Registry schema validation, `README.md` sync, GitHub Pages HTML generation, public/private firewall checks, and daily GitHub API upstream monitoring all run as formally verified Pure-Taut code compiled by `taut v0.8.0` + `kova v1.4.0`.
+- **Companion R&D Arena**: [`taut-lang/taut-arena`](https://github.com/taut-lang/taut-arena) ([Live Pages Dashboard](https://taut-lang.github.io/taut-arena/) — 12-Language Peer Arena & `taut_net` vs `cleverNet` HTTP/TLS/QUIC Race).
 - **Automated CI Governance** (`ubuntu-latest` only):
   - [`ci.yml`](.github/workflows/ci.yml): runs `taut fmt --check`, `taut check`, `taut test --backend kova`, builds `taut-leaderboards`, validates [`registry/boards.json`](registry/boards.json) + mirrors + firewall, and checks `README.md` sync on every push/PR.
   - [`monitor.yml`](.github/workflows/monitor.yml): daily GitHub API audit verifying upstream PR review status, upstream CI checks, repo archival status, and new `taut-lang/*` release drift.

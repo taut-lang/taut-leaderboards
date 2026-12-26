@@ -105,6 +105,13 @@ jobs:
       - name: Verify README.md is synced with registry/boards.json
         run: ./build/taut-leaderboards sync-readme --check
 
+      - name: Verify Pure-Taut GitHub Pages renderer (`render-pages`)
+        run: |
+          set -euo pipefail
+          ./build/taut-leaderboards render-pages --out build/site
+          test -s build/site/index.html
+          test -f build/site/.nojekyll
+
       - name: Verify Pure-Taut drift-check (--dry-run)
         run: ./build/taut-leaderboards drift-check --dry-run --fail-on-alerts --json-out drift_report.json --md-out drift_report.md
 

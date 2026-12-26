@@ -1,0 +1,671 @@
+// tools/leaderboards/pages_render.taut — Deterministic GitHub Pages Interactive Portal Renderer (100% Pure Taut)
+
+import std.os.fs
+import std.os.io
+import std.text
+
+pub pure fn html_escape(s Text) Text {
+    var sb = text.TextBuilder.new()
+    var i = 0
+    while i < s.len() {
+        let ch = s.slice(i, i + 1)
+        if ch == "&" {
+            sb.push("&amp;")
+        } else if ch == "<" {
+            sb.push("&lt;")
+        } else if ch == ">" {
+            sb.push("&gt;")
+        } else if ch == "\"" {
+            sb.push("&quot;")
+        } else if ch == "'" {
+            sb.push("&#39;")
+        } else {
+            sb.push(ch)
+        }
+        i += 1
+    }
+    sb.finish()
+}
+
+pure fn status_key(st BoardStatus) Text {
+    match st {
+        BoardStatus.Merged => "merged"
+        BoardStatus.Submitted => "submitted"
+        BoardStatus.InProgress => "in_progress"
+        BoardStatus.Queued => "queued"
+        BoardStatus.Planned => "planned"
+    }
+}
+
+pure fn status_sort_rank(st BoardStatus) Int {
+    match st {
+        BoardStatus.Merged => 1
+        BoardStatus.Submitted => 2
+        BoardStatus.InProgress => 3
+        BoardStatus.Queued => 4
+        BoardStatus.Planned => 5
+    }
+}
+
+pure fn status_pill_class(st BoardStatus) Text {
+    match st {
+        BoardStatus.Merged => "pill pill-merged"
+        BoardStatus.Submitted => "pill pill-submitted"
+        BoardStatus.InProgress => "pill pill-progress"
+        BoardStatus.Queued => "pill pill-queued"
+        BoardStatus.Planned => "pill pill-planned"
+    }
+}
+
+pure fn fmt_pins_html(pins List[PinEntry]) Text {
+    var sb = text.TextBuilder.new()
+    var i = 0
+    while i < pins.len() {
+        if i > 0 {
+            sb.push(" ")
+        }
+        let p = pins[i]
+        let short_v = if p.version.len() == 40 { p.version.slice(0, 10) } else { p.version }
+        sb.push(f"<code>{html_escape(p.tool)}={html_escape(short_v)}</code>")
+        i += 1
+    }
+    sb.finish()
+}
+
+pure fn fmt_upstream_html(b BoardEntry) Text {
+    if !b.pr_url.is_empty() {
+        return f"<a href=\"{html_escape(b.pr_url)}\" target=\"_blank\" rel=\"noopener noreferrer\">PR #{b.pr_number}</a>"
+    }
+    match b.upstream_host {
+        UpstreamHost.Github => f"<a href=\"https://github.com/{html_escape(b.upstream_repo)}\" target=\"_blank\" rel=\"noopener noreferrer\">{html_escape(b.upstream_repo)}</a>"
+        UpstreamHost.Gitlab => f"<a href=\"https://gitlab.com/{html_escape(b.upstream_repo)}\" target=\"_blank\" rel=\"noopener noreferrer\">{html_escape(b.upstream_repo)}</a>"
+        UpstreamHost.External => f"<code>{html_escape(b.upstream_repo)}</code>"
+    }
+}
+
+pure fn fmt_entry_link_html(entry_dir Text) Text {
+    if entry_dir.is_empty() {
+        return "<span class=\"muted\">planned</span>"
+    }
+    let clean = html_escape(entry_dir)
+    f"<a href=\"https://github.com/taut-lang/taut-leaderboards/tree/main/{clean}\" target=\"_blank\" rel=\"noopener noreferrer\"><code>{clean}</code></a>"
+}
+
+pure fn render_pages_styles() Text {
+    """<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f8fafc, #0b1120);
+  --surface: light-dark(#ffffff, #111827);
+  --surface-alt: light-dark(#f1f5f9, #1e293b);
+  --border: light-dark(#dbe3ee, #293548);
+  --text: light-dark(#0f172a, #e2e8f0);
+  --muted: light-dark(#475569, #94a3b8);
+  --accent: light-dark(#1d4ed8, #60a5fa);
+  --accent-bg: light-dark(#eff6ff, #172554);
+  --green-fg: light-dark(#166534, #86efac);
+  --green-bg: light-dark(#dcfce7, #14532d);
+  --amber-fg: light-dark(#92400e, #fcd34d);
+  --amber-bg: light-dark(#fef3c7, #451a03);
+  --blue-fg: light-dark(#1e40af, #93c5fd);
+  --blue-bg: light-dark(#dbeafe, #1e3a8a);
+  --slate-fg: light-dark(#334155, #cbd5e1);
+  --slate-bg: light-dark(#e2e8f0, #334155);
+  --radius: 12px;
+  --shadow: light-dark(0 1px 3px rgb(15 23 42 / 0.08), 0 1px 3px rgb(0 0 0 / 0.4));
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+:root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.84em;
+  background: var(--surface-alt);
+  padding: 0.12em 0.36em;
+  border-radius: 5px;
+}
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.wrap { max-inline-size: 1320px; margin-inline: auto; padding: 1.5rem clamp(1rem, 2.5vw, 2rem) 3rem; }
+header.hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem clamp(1rem, 2.5vw, 1.75rem);
+  box-shadow: var(--shadow);
+  margin-block-end: 1.5rem;
+}
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 0.75rem;
+}
+.brand { display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; }
+.brand h1 { margin: 0; font-size: clamp(1.35rem, 2.4vw, 1.85rem); letter-spacing: -0.02em; }
+.badge-tag {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  border: 1px solid var(--border);
+}
+nav.site-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+nav.site-nav a, .theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 36px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 0.87rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+nav.site-nav a[aria-current="page"] {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+nav.site-nav a:focus-visible, .theme-btn:focus-visible, .chip:focus-visible, th button:focus-visible, .search-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.hero p { margin: 0.35rem 0 0; color: var(--muted); max-inline-size: 86ch; }
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem;
+  margin-block: 1.25rem 1.5rem;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.15rem;
+  box-shadow: var(--shadow);
+}
+.kpi .label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi .val { font-size: 1.65rem; font-weight: 750; margin-block: 0.2rem; letter-spacing: -0.02em; }
+.kpi .sub { font-size: 0.82rem; color: var(--muted); }
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  box-shadow: var(--shadow);
+  margin-block-end: 1.5rem;
+}
+.panel h2 { margin: 0 0 0.35rem; font-size: 1.2rem; }
+.panel .desc { margin: 0 0 1rem; color: var(--muted); font-size: 0.9rem; }
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-block-end: 1rem;
+}
+.chip-row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.chip {
+  min-block-size: 32px;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 0.83rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+.search-input {
+  min-block-size: 36px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.9rem;
+  min-inline-size: min(280px, 100%);
+  flex: 1 1 220px;
+}
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(740px, 78vh);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  container-type: inline-size;
+}
+table {
+  width: 100%;
+  min-inline-size: 860px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.88rem;
+}
+caption {
+  text-align: start;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.83rem;
+  color: var(--muted);
+  background: var(--surface-alt);
+  border-block-end: 1px solid var(--border);
+}
+thead { position: sticky; inset-block-start: 0; z-index: 2; }
+th, td {
+  padding: 0.65rem 0.8rem;
+  border-block-end: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+thead th {
+  background: var(--surface-alt);
+  font-weight: 650;
+  white-space: nowrap;
+}
+thead th:has(> button) { padding: 0; }
+thead th > button {
+  width: 100%;
+  min-block-size: 38px;
+  padding: 0.65rem 0.8rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+}
+thead th > button .sort-ico::after { content: "↕"; opacity: 0.45; font-size: 0.8em; }
+thead th[aria-sort="ascending"] > button .sort-ico::after { content: "↑"; opacity: 1; color: var(--accent); }
+thead th[aria-sort="descending"] > button .sort-ico::after { content: "↓"; opacity: 1; color: var(--accent); }
+tbody tr:hover td, tbody tr:hover th { background: var(--surface-alt); }
+tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--surface);
+  z-index: 1;
+  font-weight: 600;
+  min-inline-size: 180px;
+}
+tbody tr[hidden] { display: none; }
+.pill {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.pill-merged { background: var(--green-bg); color: var(--green-fg); }
+.pill-submitted { background: var(--amber-bg); color: var(--amber-fg); }
+.pill-progress, .pill-queued { background: var(--blue-bg); color: var(--blue-fg); }
+.pill-planned { background: var(--slate-bg); color: var(--slate-fg); }
+.muted { color: var(--muted); }
+.subgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+  gap: 0.9rem;
+}
+.card {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+}
+.card h3 { margin: 0 0 0.35rem; font-size: 1rem; }
+.card p { margin: 0.25rem 0; font-size: 0.86rem; color: var(--muted); }
+.card .stat { font-weight: 700; color: var(--text); font-size: 0.92rem; }
+footer { color: var(--muted); font-size: 0.84rem; text-align: center; margin-block-start: 1.5rem; }
+@container (width < 660px) {
+  table { min-inline-size: 0; }
+  table, thead, tbody, tr, th, td { display: block; }
+  thead { display: none; }
+  tbody tr { margin: 0.75rem; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  tbody th { position: static; background: var(--surface-alt); border-block-end: 1px solid var(--border); }
+  td::before { font-weight: 650; color: var(--muted); display: inline-block; margin-inline-end: 0.4rem; }
+  td[data-label]::before { content: attr(data-label) ": "; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+</style>"""
+}
+
+pure fn render_pages_script() Text {
+    """<script>
+(() => {
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  const themeBtn = document.getElementById('theme-toggle');
+  const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const applyThemeUi = () => {
+    const cur = meta.content === 'dark' ? 'dark' : meta.content === 'light' ? 'light' : (systemDark() ? 'dark' : 'light');
+    if (themeBtn) {
+      themeBtn.textContent = cur === 'dark' ? '☀ Light' : '☾ Dark';
+      themeBtn.setAttribute('aria-label', cur === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    }
+  };
+  applyThemeUi();
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const stored = (() => { try { return localStorage.getItem('color-scheme'); } catch { return null; } })();
+      const rendered = stored ?? (systemDark() ? 'dark' : 'light');
+      const target = rendered === 'dark' ? 'light' : 'dark';
+      const sys = systemDark() ? 'dark' : 'light';
+      if (target === sys) {
+        try { localStorage.removeItem('color-scheme'); } catch {}
+        meta.content = 'light dark';
+      } else {
+        try { localStorage.setItem('color-scheme', target); } catch {}
+        meta.content = target;
+      }
+      applyThemeUi();
+    });
+  }
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'color-scheme') {
+      meta.content = e.newValue ?? 'light dark';
+      applyThemeUi();
+    }
+  });
+
+  const table = document.getElementById('boards-table');
+  const tbody = table.tBodies[0];
+  const statusEl = document.getElementById('table-status');
+  const countEl = document.getElementById('visible-count');
+  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+  const reorder = (rows) => {
+    for (const r of rows) {
+      if (typeof tbody.moveBefore === 'function') tbody.moveBefore(r, null);
+      else tbody.appendChild(r);
+    }
+  };
+
+  const sortBy = (button) => {
+    const th = button.closest('th');
+    const direction = th.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
+    for (const h of table.tHead.rows[0].cells) h.removeAttribute('aria-sort');
+    th.setAttribute('aria-sort', direction);
+    const idx = th.cellIndex;
+    const type = th.dataset.type || 'text';
+    const factor = direction === 'ascending' ? 1 : -1;
+    const rows = [...tbody.rows];
+    const keyed = rows.map((row) => ({
+      row,
+      val: row.cells[idx].dataset.value ?? row.cells[idx].textContent.trim()
+    }));
+    keyed.sort((a, b) => factor * (type === 'number' ? Number(a.val) - Number(b.val) : collator.compare(a.val, b.val)));
+    reorder(keyed.map((k) => k.row));
+    statusEl.textContent = `Sorted by ${button.textContent.trim()}, ${direction}, ${rows.length} rows`;
+  };
+
+  table.addEventListener('command', (ev) => {
+    if (ev.command === '--sort') sortBy(ev.source);
+  });
+  if (!('commandForElement' in HTMLButtonElement.prototype)) {
+    for (const btn of table.tHead.querySelectorAll('button[command="--sort"]')) {
+      btn.addEventListener('click', () => sortBy(btn));
+    }
+  }
+
+  let activeDir = 'all';
+  let activeStatus = 'all';
+  const searchInput = document.getElementById('board-search');
+
+  const applyFilters = () => {
+    const q = (searchInput.value || '').trim().toLowerCase();
+    let visible = 0;
+    for (const row of tbody.rows) {
+      const okDir = activeDir === 'all' || row.dataset.direction === activeDir;
+      const okSt = activeStatus === 'all' || (activeStatus === 'live' ? (row.dataset.status === 'submitted' || row.dataset.status === 'merged') : row.dataset.status === activeStatus);
+      const okQ = !q || row.textContent.toLowerCase().includes(q);
+      const show = okDir && okSt && okQ;
+      row.hidden = !show;
+      if (show) visible += 1;
+    }
+    countEl.textContent = String(visible);
+    statusEl.textContent = `Showing ${visible} of ${tbody.rows.length} leaderboards`;
+  };
+
+  for (const chip of document.querySelectorAll('[data-filter-dir]')) {
+    chip.addEventListener('click', () => {
+      activeDir = chip.dataset.filterDir;
+      for (const c of document.querySelectorAll('[data-filter-dir]')) c.setAttribute('aria-pressed', String(c === chip));
+      applyFilters();
+    });
+  }
+  for (const chip of document.querySelectorAll('[data-filter-status]')) {
+    chip.addEventListener('click', () => {
+      activeStatus = chip.dataset.filterStatus;
+      for (const c of document.querySelectorAll('[data-filter-status]')) c.setAttribute('aria-pressed', String(c === chip));
+      applyFilters();
+    });
+  }
+  searchInput.addEventListener('input', applyFilters);
+})();
+</script>"""
+}
+
+impl Registry {
+    pub pure fn render_pages_html(self) Text {
+        let reg = self
+        var n_submitted = 0
+        var n_queued = 0
+        var n_planned = 0
+        var c_web = 0
+        var c_formal = 0
+        var c_viral = 0
+        var c_sub = 0
+
+        var i = 0
+        while i < reg.boards.len() {
+            let b = reg.boards[i]
+            match b.direction {
+                Direction.SystemsWeb => {
+                    c_web += 1
+                }
+                Direction.Formal => {
+                    c_formal += 1
+                }
+                Direction.ViralPl => {
+                    c_viral += 1
+                }
+                Direction.Subcompilers => {
+                    c_sub += 1
+                }
+            }
+            match b.status {
+                BoardStatus.Submitted | BoardStatus.Merged => {
+                    n_submitted += 1
+                }
+                BoardStatus.Queued | BoardStatus.InProgress => {
+                    n_queued += 1
+                }
+                BoardStatus.Planned => {
+                    n_planned += 1
+                }
+            }
+            i += 1
+        }
+
+        var sb = text.TextBuilder.new()
+        sb.push("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n")
+        sb.push("  <meta charset=\"utf-8\">\n")
+        sb.push("  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
+        sb.push("  <meta name=\"color-scheme\" content=\"light dark\">\n")
+        sb.push("  <script>try{document.querySelector('meta[name=\"color-scheme\"]').content=localStorage.getItem('color-scheme')??'light dark';}catch{}</script>\n")
+        sb.push("  <title>Taut Public Leaderboards Portal</title>\n")
+        sb.push(render_pages_styles())
+        sb.push("\n</head>\n<body>\n<main class=\"wrap\">\n")
+
+        sb.push("<header class=\"hero\">\n  <div class=\"topbar\">\n")
+        sb.push("    <div class=\"brand\">\n      <h1>Taut Public Leaderboards</h1>\n")
+        sb.push("      <span class=\"badge-tag\">100% Pure-Taut Generated</span>\n")
+        sb.push("      <span class=\"badge-tag\">D-84 Zero-Hack Policy</span>\n")
+        sb.push("    </div>\n    <nav class=\"site-nav\" aria-label=\"Taut benchmark portals\">\n")
+        sb.push("      <a href=\"./\" aria-current=\"page\">Leaderboards</a>\n")
+        sb.push("      <a href=\"https://taut-lang.github.io/taut-arena/\" target=\"_blank\" rel=\"noopener noreferrer\">Taut Arena (12-Lang &amp; HTTP/TLS)</a>\n")
+        sb.push("      <a href=\"https://github.com/taut-lang/taut-leaderboards\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub Repo</a>\n")
+        sb.push("      <button type=\"button\" id=\"theme-toggle\" class=\"theme-btn\">☾ Dark</button>\n")
+        sb.push("    </nav>\n  </div>\n")
+        sb.push(
+            f"  <p>Live public leaderboard operations hub for <strong>Taut</strong> (<code>taut</code>, <code>kova</code>, <code>taut-lean</code>) and Pure-Taut sub-compilers/runtimes (<strong>C++23 <code>carve</code></strong>, <strong>Go <code>gantry</code></strong>, <strong>Python 3.14 <code>pivot</code></strong>, <strong>Wasm 3.0 <code>wasmvm</code></strong>). Auto-rendered directly from <code>registry/boards.json</code> (updated <code>{html_escape(reg.updated_at)}</code>).</p>\n"
+        )
+        sb.push("</header>\n")
+
+        sb.push("<section class=\"kpi-grid\" aria-label=\"Portfolio summary\">\n")
+        sb.push(f"  <div class=\"kpi\"><div class=\"label\">Tracked Boards</div><div class=\"val\">{reg.boards.len()}</div><div class=\"sub\">Web {c_web} · Formal {c_formal} · Reach {c_viral} · Sub-Compilers {c_sub}</div></div>\n")
+        sb.push(f"  <div class=\"kpi\"><div class=\"label\">Live Submitted PRs</div><div class=\"val\">{n_submitted}</div><div class=\"sub\">HttpArena #2175 &amp; Lean Kernel Arena #598</div></div>\n")
+        sb.push(f"  <div class=\"kpi\"><div class=\"label\">PR-Ready Queue</div><div class=\"val\">{n_queued}</div><div class=\"sub\">Waves 1–4 verified locally &amp; in CI</div></div>\n")
+        sb.push(f"  <div class=\"kpi\"><div class=\"label\">Planned &amp; Excluded</div><div class=\"val\">{n_planned} / {reg.archived_exclusions.len()}</div><div class=\"sub\">Strict active-upstream audit (0 archived)</div></div>\n")
+        sb.push("</section>\n")
+
+        sb.push("<section class=\"panel\" aria-labelledby=\"boards-heading\">\n")
+        sb.push("  <h2 id=\"boards-heading\">All Tracked External Leaderboards (<span id=\"visible-count\">")
+        sb.push(f"{reg.boards.len()}</span> / {reg.boards.len()})</h2>\n")
+        sb.push("  <p class=\"desc\">Filter by strategic direction, status, or keyword; click any column header to sort stably without losing focus.</p>\n")
+        sb.push("  <div class=\"controls\">\n")
+        sb.push("    <div class=\"chip-row\" role=\"group\" aria-label=\"Filter by direction\">\n")
+        sb.push("      <button type=\"button\" class=\"chip\" data-filter-dir=\"all\" aria-pressed=\"true\">All Directions</button>\n")
+        sb.push("      <button type=\"button\" class=\"chip\" data-filter-dir=\"systems-web\" aria-pressed=\"false\">Systems &amp; Web</button>\n")
+        sb.push("      <button type=\"button\" class=\"chip\" data-filter-dir=\"formal\" aria-pressed=\"false\">Formal Verification</button>\n")
+        sb.push("      <button type=\"button\" class=\"chip\" data-filter-dir=\"viral-pl\" aria-pressed=\"false\">Multi-Language Reach</button>\n")
+        sb.push("      <button type=\"button\" class=\"chip\" data-filter-dir=\"subcompilers\" aria-pressed=\"false\">Sub-Compilers &amp; Runtimes</button>\n")
+        sb.push("    </div>\n")
+        sb.push("    <div class=\"chip-row\" role=\"group\" aria-label=\"Filter by status\">\n")
+        sb.push("      <button type=\"button\" class=\"chip\" data-filter-status=\"all\" aria-pressed=\"true\">All Status</button>\n")
+        sb.push("      <button type=\"button\" class=\"chip\" data-filter-status=\"live\" aria-pressed=\"false\">Submitted / Merged</button>\n")
+        sb.push("      <button type=\"button\" class=\"chip\" data-filter-status=\"queued\" aria-pressed=\"false\">PR-Ready</button>\n")
+        sb.push("      <button type=\"button\" class=\"chip\" data-filter-status=\"planned\" aria-pressed=\"false\">Planned</button>\n")
+        sb.push("    </div>\n")
+        sb.push("    <label class=\"sr-only\" for=\"board-search\">Search leaderboards</label>\n")
+        sb.push("    <input id=\"board-search\" class=\"search-input\" type=\"search\" placeholder=\"Search board, compiler (carve, gantry, pivot, wasmvm, taut-lean)...\">\n")
+        sb.push("  </div>\n")
+        sb.push("  <div id=\"table-status\" role=\"status\" class=\"sr-only\"></div>\n")
+        sb.push("  <div tabindex=\"0\" role=\"region\" aria-labelledby=\"boards-caption\" class=\"table-wrapper\">\n")
+        sb.push("    <table id=\"boards-table\">\n")
+        sb.push("      <caption id=\"boards-caption\">Taut ecosystem external leaderboard registry — click sortable column headers to reorder</caption>\n")
+        sb.push("      <thead>\n        <tr>\n")
+        sb.push("          <th scope=\"col\" data-type=\"text\"><button type=\"button\" commandfor=\"boards-table\" command=\"--sort\" aria-description=\"Sortable\">Board <span class=\"sort-ico\" aria-hidden=\"true\"></span></button></th>\n")
+        sb.push("          <th scope=\"col\" data-type=\"text\"><button type=\"button\" commandfor=\"boards-table\" command=\"--sort\" aria-description=\"Sortable\">Direction <span class=\"sort-ico\" aria-hidden=\"true\"></span></button></th>\n")
+        sb.push("          <th scope=\"col\" data-type=\"text\"><button type=\"button\" commandfor=\"boards-table\" command=\"--sort\" aria-description=\"Sortable\">Project <span class=\"sort-ico\" aria-hidden=\"true\"></span></button></th>\n")
+        sb.push("          <th scope=\"col\" data-type=\"number\"><button type=\"button\" commandfor=\"boards-table\" command=\"--sort\" aria-description=\"Sortable\">Status <span class=\"sort-ico\" aria-hidden=\"true\"></span></button></th>\n")
+        sb.push("          <th scope=\"col\">Upstream / PR</th>\n")
+        sb.push("          <th scope=\"col\">Entry Pack &amp; Pins</th>\n")
+        sb.push("          <th scope=\"col\">Headline Measured Evidence</th>\n")
+        sb.push("        </tr>\n      </thead>\n      <tbody>\n")
+
+        var r = 0
+        while r < reg.boards.len() {
+            let b = reg.boards[r]
+            sb.push(
+                f"        <tr data-direction=\"{html_escape(b.direction.key())}\" data-status=\"{status_key(b.status)}\">\n"
+            )
+            sb.push(
+                f"          <th scope=\"row\" data-value=\"{html_escape(b.name)}\"><a href=\"{html_escape(b.leaderboard_url)}\" target=\"_blank\" rel=\"noopener noreferrer\">{html_escape(b.name)}</a><div class=\"muted\" style=\"font-weight:400;font-size:0.78rem\">{html_escape(b.tier)}</div></th>\n"
+            )
+            sb.push(f"          <td data-label=\"Direction\">{html_escape(b.direction.label())}</td>\n")
+            sb.push(f"          <td data-label=\"Project\"><code>{html_escape(b.taut_project)}</code></td>\n")
+            sb.push(
+                f"          <td data-label=\"Status\" data-value=\"{status_sort_rank(b.status)}\"><span class=\"{status_pill_class(b.status)}\">{html_escape(b.status.badge())}</span></td>\n"
+            )
+            sb.push(f"          <td data-label=\"Upstream / PR\">{fmt_upstream_html(b)}</td>\n")
+            sb.push(f"          <td data-label=\"Entry Pack\">{fmt_entry_link_html(b.entry_dir)}<div style=\"margin-top:0.25rem\">{fmt_pins_html(b.pinned_versions)}</div></td>\n")
+            sb.push(f"          <td data-label=\"Evidence\">{html_escape(b.headline_metric)}</td>\n")
+            sb.push("        </tr>\n")
+            r += 1
+        }
+
+        sb.push("      </tbody>\n    </table>\n  </div>\n</section>\n")
+
+        sb.push("<section class=\"panel\" aria-labelledby=\"wave4-heading\">\n")
+        sb.push("  <h2 id=\"wave4-heading\">Wave-4 Sub-Compiler Highlights (Apple M4 Max, Zero-Hack)</h2>\n")
+        sb.push("  <p class=\"desc\">Reproducible head-to-head packs for all four Pure-Taut sub-compilers &amp; runtimes, alongside honest documented optimization gaps.</p>\n")
+        sb.push("  <div class=\"subgrid\">\n")
+        sb.push("    <article class=\"card\"><h3><code>carve</code> (C++23) vs Clang 22.1.8 -O3</h3><p class=\"stat\">Beats Clang 22 on kostya/brainfuck (1.02x: 1,119.6ms vs 1,141.3ms)</p><p>Bit-exact related_post_gen 5k/20k/60k (verify.py PASS), 11,159 proofs, plus SV-COMP 2027 C17 &amp; C++26 contracts verifier.</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/carve-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read full RESULTS.md →</a></p></article>\n")
+        sb.push("    <article class=\"card\"><h3><code>gantry</code> (Go) vs Go 1.27.4</h3><p class=\"stat\">2.99x–6.96x smaller binaries (348 KiB vs 2.37 MiB) &amp; lower RSS</p><p>Byte-exact across related_post_gen 5k/20k/60k, kostya base64/matmul/brainfuck, and live net/http HttpArena TCP (28,844 proofs).</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/gantry-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read full RESULTS.md →</a></p></article>\n")
+        sb.push("    <article class=\"card\"><h3><code>pivot</code> (Python 3.14) vs CPython 3.14.8</h3><p class=\"stat\">437.0x matmul_256 (1.49ms) · 84.4x nbody_loop (1.94ms)</p><p>Exact parity on all 8 pyperformance + related_post_gen kernels (11,427 proofs); Tier-2 JIT expansion active for unmodified pyperformance idioms.</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/pivot-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read full RESULTS.md →</a></p></article>\n")
+        sb.push("    <article class=\"card\"><h3><code>wasmvm</code> (Wasm 3.0) vs Wasmtime / Bun / Node / Deno</h3><p class=\"stat\">#1 warm 5/9 (14.7x faster than Bun on Wasm 3.0 tail calls) · #1 cold 9/9</p><p>2.20 MiB binary (21x smaller than Wasmtime), 2.86–3.42 MiB RSS, 55,127 CoreMark iter/s, 18,717 formal proofs.</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/wasmi-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read full RESULTS.md →</a></p></article>\n")
+        sb.push("  </div>\n</section>\n")
+
+        sb.push("<section class=\"panel\" aria-labelledby=\"archived-heading\">\n")
+        sb.push("  <h2 id=\"archived-heading\">Excluded Archived / Closed Upstream Repositories</h2>\n")
+        sb.push("  <div tabindex=\"0\" role=\"region\" aria-labelledby=\"archived-heading\" class=\"table-wrapper\" style=\"max-block-size:none\">\n")
+        sb.push("    <table style=\"min-inline-size:600px\">\n      <thead><tr><th scope=\"col\">Repository</th><th scope=\"col\">Archived Date</th><th scope=\"col\">Reason Excluded</th></tr></thead>\n      <tbody>\n")
+        var e = 0
+        while e < reg.archived_exclusions.len() {
+            let ex = reg.archived_exclusions[e]
+            sb.push(
+                f"        <tr><th scope=\"row\"><a href=\"https://github.com/{html_escape(ex.upstream_repo)}\" target=\"_blank\" rel=\"noopener noreferrer\"><code>{html_escape(ex.upstream_repo)}</code></a></th><td data-label=\"Archived\"><code>{html_escape(ex.archived_date)}</code></td><td data-label=\"Reason\">{html_escape(ex.reason)}</td></tr>\n"
+            )
+            e += 1
+        }
+        sb.push("      </tbody>\n    </table>\n  </div>\n</section>\n")
+
+        sb.push("<footer>Generated by <code>tools/leaderboards/pages_render.taut</code> (100% Pure Taut · 0 Python · 0 external CDNs) · <a href=\"https://taut-lang.github.io/taut-arena/\">Taut Arena</a> · <a href=\"https://github.com/taut-lang/taut-leaderboards/issues/1\">Roadmap Issue #1</a></footer>\n")
+        sb.push("</main>\n")
+        sb.push(render_pages_script())
+        sb.push("\n</body>\n</html>\n")
+        sb.finish()
+    }
+
+    pub fn write_pages_site(self, out_dir Text) Bool {
+        if out_dir.is_empty() {
+            io.eprintln("FAIL: --out directory must not be empty")
+            return false
+        }
+        if !fs.mkdir_all(out_dir) {
+            io.eprintln(f"FAIL: cannot create pages output dir {out_dir}")
+            return false
+        }
+        let html = self.render_pages_html()
+        let index_path = f"{out_dir}/index.html"
+        match fs.write(index_path, html) {
+            Ok(_) => {}
+            Err(e) => {
+                io.eprintln(f"FAIL: cannot write {index_path}: {e.message()}")
+                return false
+            }
+        }
+        let nojekyll_path = f"{out_dir}/.nojekyll"
+        match fs.write(nojekyll_path, "") {
+            Ok(_) => {}
+            Err(e) => {
+                io.eprintln(f"FAIL: cannot write {nojekyll_path}: {e.message()}")
+                return false
+            }
+        }
+        io.println(f"RENDER PAGES PASS: wrote {index_path} ({html.len()} bytes, {self.boards.len()} boards)")
+        true
+    }
+}
