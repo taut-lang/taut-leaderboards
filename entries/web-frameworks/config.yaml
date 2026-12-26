@@ -1,0 +1,16 @@
+language:
+  version: '0.8'
+
+  files:
+    - "**/*.taut"
+    - "taut.toml"
+
+  engines:
+    default:
+      command: /server
+
+framework:
+  github: taut-lang/taut
+  version: '0.8'
+  engines:
+    - default
