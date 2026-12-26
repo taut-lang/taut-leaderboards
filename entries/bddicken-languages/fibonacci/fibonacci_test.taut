@@ -1,0 +1,10 @@
+// entries/bddicken-languages/fibonacci/fibonacci_test.taut — Unit Tests (`live=0`)
+
+@test
+fn test_fibonacci_exact_values() {
+    assert fibonacci(0) == 0
+    assert fibonacci(1) == 1
+    assert fibonacci(10) == 55
+    assert fibonacci(20) == 6765
+    assert fibonacci(30) == 832040
+}

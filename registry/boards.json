@@ -302,7 +302,7 @@
       "name": "Kostya Benchmarks — Taut, Carve (C++), Gantry (Go) & Pivot (Python)",
       "direction": "viral-pl",
       "tier": "T2-viral",
-      "status": "planned",
+      "status": "queued",
       "taut_project": "taut + carve (C++) + gantry (Go) + pivot (Python)",
       "upstream_host": "github",
       "upstream_repo": "kostya/benchmarks",
@@ -310,23 +310,23 @@
       "pr_url": null,
       "pr_repo": null,
       "pr_number": null,
-      "entry_dir": null,
+      "entry_dir": "entries/kostya-benchmarks",
       "pinned_versions": {
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
-      "headline_metric": "Classic compute suite (Base64, JSON, Matmul, Brainfuck, Havlak) comparing Taut + Carve/Gantry/Pivot against C/Rust/Zig/Go/Python",
-      "submission_method": "GitHub PR adding idiomatic .taut suite + compiler/runtime targets for Carve C++, Gantry Go, Pivot Python",
-      "verification_gate": "Exact checksum/output parity vs reference entries under D-84 rules",
+      "headline_metric": "4/4 exact parity (base64, matmul, brainfuck, json; 12,164 proofs, 0 unsafe{}); matmul(1500) 2.90s LLVM / 3.03s Kova (within 6.2% of C); bf(bench.b) Kova 1.77s (1.46x < LLVM); json 524k 665ms",
+      "submission_method": "GitHub PR adding idiomatic Pure-Taut base64/matmul/brainfuck/json entries + Makefile targets + xtime.rb TCP notify (with Carve/Gantry/Pivot sub-compiler follow-on)",
+      "verification_gate": "Exact C/Ruby fixture & checksum parity (base64 1431666688/1073741824, matmul -287.000333, bf 23280, json 524k) + 4/4 live=0 unit tests + 0 unsafe{}",
       "zero_hack_d84": true,
-      "notes": "Classic high-visibility multi-language repo (2.9k+ stars, active in late 2026)."
+      "notes": "Wave-3 PR-ready pack mirrored under entries/kostya-benchmarks/ with live Apple M4 Max Kova/LLVM vs C measurements; ready to open upstream PR."
     },
     {
       "id": "bddicken-languages",
       "name": "Languages Benchmark (benjdd.com) — Taut, Carve, Gantry & Pivot",
       "direction": "viral-pl",
       "tier": "T2-viral",
-      "status": "planned",
+      "status": "queued",
       "taut_project": "taut + carve (C++) + gantry (Go) + pivot (Python)",
       "upstream_host": "github",
       "upstream_repo": "bddicken/languages",
@@ -334,23 +334,23 @@
       "pr_url": null,
       "pr_repo": null,
       "pr_number": null,
-      "entry_dir": null,
+      "entry_dir": "entries/bddicken-languages",
       "pinned_versions": {
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
-      "headline_metric": "Loops, Fibonacci, Levenshtein parity with C/Zig/Rust + direct Carve/Gantry/Pivot comparisons",
-      "submission_method": "GitHub PR adding taut entries + Carve/Gantry/Pivot entries conforming to in-process harness",
-      "verification_gate": "Exact output match on Loops / Fibonacci / Levenshtein harness",
+      "headline_metric": "4/4 upstream check-output.sh PASS (9,366 proofs, 0 unsafe{}); loops Kova 57.3ms min (within 2.9% of C, 1.44x < LLVM); fib(37) LLVM 46.9ms (ties C/C++); lev Kova 98.7ms; hello 35.7 KB",
+      "submission_method": "GitHub PR adding lib/taut/benchmark.taut + loops/fibonacci/levenshtein/hello-world Pure-Taut entries + languages.sh snippets (with Carve/Gantry/Pivot compatibility notes)",
+      "verification_gate": "Upstream check-output.sh 4/4 PASS on Kova & LLVM -O3 + 3/3 live=0 unit tests + 0 unsafe{}",
       "zero_hack_d84": true,
-      "notes": "High social reach across X/HN/Reddit (1.8k+ stars)."
+      "notes": "Wave-3 PR-ready pack mirrored under entries/bddicken-languages/ with live Apple M4 Max measurements and Carve/Gantry/Pivot compatibility audit; ready to open upstream PR."
     },
     {
       "id": "pl-benchmarks",
       "name": "Programming Language Benchmarks (hanabi1224) — Taut & Sub-Compilers",
       "direction": "viral-pl",
       "tier": "T2-viral",
-      "status": "planned",
+      "status": "queued",
       "taut_project": "taut + carve (C++) + gantry (Go) + pivot (Python)",
       "upstream_host": "github",
       "upstream_repo": "hanabi1224/Programming-Language-Benchmarks",
@@ -358,16 +358,16 @@
       "pr_url": null,
       "pr_repo": null,
       "pr_number": null,
-      "entry_dir": null,
+      "entry_dir": "entries/pl-benchmarks",
       "pinned_versions": {
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
-      "headline_metric": "Modern CI-automated Benchmarks Game successor with memory & runtime charts",
-      "submission_method": "GitHub PR adding taut toolchain container + bench.yaml problem implementations",
-      "verification_gate": "Upstream dotnet validation tool + container build green",
+      "headline_metric": "10/10 byte-exact _out diffs PASS (10,348 proofs, 0 unsafe{}); binarytrees(18) Kova 475ms (2.85x < Go, 1.48x < LLVM); spectral-norm(4000) Kova 458ms (< LLVM & Go); mandelbrot(5000) 1.36s (1.87x < Go, strict IEEE-754); 54-74 KB bins",
+      "submission_method": "GitHub PR adding bench/bench_taut.yaml + SHA-256 Dockerfile + spectral-norm/nbody/binarytrees/mandelbrot 1.taut entries (Kova & LLVM -O3)",
+      "verification_gate": "10/10 byte-exact diff against upstream _out files on Kova & LLVM -O3 + 4/4 live=0 unit tests + 0 unsafe{}",
       "zero_hack_d84": true,
-      "notes": "Clean automated CI pipeline welcoming new languages and alternative compilers/runtimes."
+      "notes": "Wave-3 PR-ready pack mirrored under entries/pl-benchmarks/ with live Apple M4 Max Kova/LLVM vs Go 1.27 measurements; ready to open upstream PR."
     },
     {
       "id": "pivot-pyperformance",

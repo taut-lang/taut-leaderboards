@@ -1,0 +1,8 @@
+// entries/pl-benchmarks/spectral-norm/spectral_norm_test.taut — Unit Tests (`live=0`)
+
+@test
+fn test_spectral_norm_upstream_outputs() {
+    assert f"{spectral_norm(2):.9f}" == "1.183350177"
+    assert f"{spectral_norm(100):.9f}" == "1.274219991"
+    assert f"{spectral_norm(101):.9f}" == "1.274220109"
+}

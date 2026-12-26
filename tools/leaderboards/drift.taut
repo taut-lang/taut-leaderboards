@@ -1,0 +1,706 @@
+// tools/leaderboards/drift.taut — Automated Merged-PR & Release Pin-Drift Monitor (Pure Taut)
+
+import std.encoding.json
+import std.os.fs
+import std.os.io
+import std.text
+
+pub const DRIFT_TRACKER_MARKER Text = "<!-- taut-leaderboards-drift-monitor -->"
+
+@derive(Eq)
+pub enum DriftAlertKind {
+    PrMerged
+    PrClosedUnmerged
+    PrMergeConflict
+    PrFailedChecks
+    PrReviewPending
+    PrSnapshotMissing
+    PinStaleRelease
+    PinReleaseAvailable
+}
+
+impl DriftAlertKind {
+    pub pure fn code(self) Text {
+        match self {
+            DriftAlertKind.PrMerged => "PR_MERGED"
+            DriftAlertKind.PrClosedUnmerged => "PR_CLOSED_UNMERGED"
+            DriftAlertKind.PrMergeConflict => "PR_MERGE_CONFLICT"
+            DriftAlertKind.PrFailedChecks => "PR_FAILED_CHECKS"
+            DriftAlertKind.PrReviewPending => "PR_REVIEW_PENDING"
+            DriftAlertKind.PrSnapshotMissing => "PR_SNAPSHOT_MISSING"
+            DriftAlertKind.PinStaleRelease => "PIN_STALE_RELEASE"
+            DriftAlertKind.PinReleaseAvailable => "PIN_RELEASE_AVAILABLE"
+        }
+    }
+
+    pub pure fn is_pr_transition(self) Bool {
+        match self {
+            DriftAlertKind.PrMerged
+                | DriftAlertKind.PrClosedUnmerged
+                | DriftAlertKind.PrMergeConflict
+                | DriftAlertKind.PrFailedChecks
+                | DriftAlertKind.PrReviewPending
+                | DriftAlertKind.PrSnapshotMissing => true
+            DriftAlertKind.PinStaleRelease | DriftAlertKind.PinReleaseAvailable => false
+        }
+    }
+}
+
+pub record ToolRelease {
+    pub tool       Text
+    pub latest_tag Text
+}
+
+pub record PrSnapshot {
+    pub pr_repo          Text
+    pub pr_number        Int
+    pub state            Text
+    pub merged           Bool
+    pub mergeable        Option[Bool]
+    pub failed_checks    Int
+    pub last_review_user Text
+}
+
+pub record DriftSnapshot {
+    pub schema_version Int
+    pub generated_at   Text
+    pub releases       List[ToolRelease]
+    pub pull_requests  List[PrSnapshot]
+}
+
+pub record DriftAlert {
+    pub kind          DriftAlertKind
+    pub severity      Text
+    pub board_id      Text
+    pub subject       Text
+    pub current_value Text
+    pub latest_value  Text
+    pub summary       Text
+}
+
+pub record DriftReport {
+    pub dry_run          Bool
+    pub generated_at     Text
+    pub checked_boards   Int
+    pub checked_prs      Int
+    pub checked_releases Int
+    pub pr_transitions   Int
+    pub pin_drifts       Int
+    pub alerts           List[DriftAlert]
+}
+
+pure fn tracked_release_tools() List[Text] {
+    ["taut", "kova", "wasmvm", "carve", "gantry", "pivot", "taut-lean"]
+}
+
+pure fn is_known_release_tool(tool Text) Bool {
+    tool.match("taut" | "kova" | "wasmvm" | "carve" | "gantry" | "pivot" | "taut-lean")
+}
+
+pure fn is_valid_tag_token(tag Text) Bool {
+    if tag.is_empty() {
+        return true
+    }
+    var i = 0
+    while i < tag.len() {
+        let b = tag.byte_at(i)
+        if b <= 32 || b >= 127 {
+            return false
+        }
+        i += 1
+    }
+    true
+}
+
+pure fn is_board_monitored_for_drift(b BoardEntry) Bool {
+    b.status.is_live_submission() || b.status == BoardStatus.Queued || !b.entry_dir.is_empty()
+}
+
+pure fn lookup_latest_tag(releases List[ToolRelease], tool Text) Text {
+    var i = 0
+    while i < releases.len() {
+        if releases[i].tool == tool {
+            return releases[i].latest_tag
+        }
+        i += 1
+    }
+    ""
+}
+
+pure fn lookup_pr_snapshot(prs List[PrSnapshot], pr_repo Text, pr_number Int) Option[PrSnapshot] {
+    var i = 0
+    while i < prs.len() {
+        let p = prs[i]
+        if p.pr_repo == pr_repo && p.pr_number == pr_number {
+            return Some(p)
+        }
+        i += 1
+    }
+    None
+}
+
+pure fn parse_tool_release(obj json.JsonValue, idx Int) Result[ToolRelease, Text] {
+    let ctx = f"releases[{idx}]"
+    let Some(tool) = obj.get_str("tool") else {
+        return Err(f"{ctx}: missing required string 'tool'")
+    }
+    if !is_known_release_tool(tool) {
+        return Err(f"{ctx}: unknown release tool '{tool}'")
+    }
+    let Some(tag_val) = obj.get("latest_tag") else {
+        return Err(f"{ctx}: missing key 'latest_tag'")
+    }
+    let latest_tag = match tag_val {
+        json.JsonValue.JNull => ""
+        json.JsonValue.JStr(s) => s
+        json.JsonValue.JBool(_) | json.JsonValue.JInt(_) | json.JsonValue.JFloat(_) | json.JsonValue.JArr(_)
+            | json.JsonValue.JObj(_) => {
+            return Err(f"{ctx}: 'latest_tag' must be string or null")
+        }
+    }
+    if !is_valid_tag_token(latest_tag) {
+        return Err(f"{ctx}: invalid release tag '{latest_tag}'")
+    }
+    Ok(ToolRelease { tool = tool, latest_tag = latest_tag })
+}
+
+pure fn parse_pr_snapshot(obj json.JsonValue, idx Int) Result[PrSnapshot, Text] {
+    let ctx = f"pull_requests[{idx}]"
+    let Some(pr_repo) = obj.get_str("pr_repo") else {
+        return Err(f"{ctx}: missing required string 'pr_repo'")
+    }
+    if pr_repo.is_empty() || !pr_repo.contains("/") {
+        return Err(f"{ctx}: invalid pr_repo '{pr_repo}'")
+    }
+    let Some(pr_number) = obj.get_int("pr_number") else {
+        return Err(f"{ctx}: missing integer 'pr_number'")
+    }
+    if pr_number <= 0 {
+        return Err(f"{ctx}: pr_number must be positive, got {pr_number}")
+    }
+    let Some(state) = obj.get_str("state") else {
+        return Err(f"{ctx}: missing required string 'state'")
+    }
+    if state != "open" && state != "closed" {
+        return Err(f"{ctx}: invalid PR state '{state}' (expected 'open' or 'closed')")
+    }
+    let Some(merged) = obj.get_bool("merged") else {
+        return Err(f"{ctx}: missing required bool 'merged'")
+    }
+    if merged && state == "open" {
+        return Err(f"{ctx}: inconsistent PR snapshot (merged=true while state='open')")
+    }
+    let mergeable = match obj.get("mergeable") {
+        None => None
+        Some(mv) => match mv {
+            json.JsonValue.JNull => None
+            json.JsonValue.JBool(flag) => Some(flag)
+            json.JsonValue.JInt(_) | json.JsonValue.JFloat(_) | json.JsonValue.JStr(_) | json.JsonValue.JArr(_)
+                | json.JsonValue.JObj(_) => {
+                return Err(f"{ctx}: 'mergeable' must be bool or null")
+            }
+        }
+    }
+    let failed_checks = match obj.get("failed_checks") {
+        None => 0
+        Some(fv) => match fv {
+            json.JsonValue.JInt(n) => {
+                if n < 0 {
+                    return Err(f"{ctx}: failed_checks must be non-negative")
+                }
+                n
+            }
+            json.JsonValue.JNull | json.JsonValue.JBool(_) | json.JsonValue.JFloat(_) | json.JsonValue.JStr(_)
+                | json.JsonValue.JArr(_) | json.JsonValue.JObj(_) => {
+                return Err(f"{ctx}: 'failed_checks' must be integer")
+            }
+        }
+    }
+    let last_review_user = obj.get_str("last_review_user") ?? "none"
+    Ok(PrSnapshot {
+            pr_repo = pr_repo
+            pr_number = pr_number
+            state = state
+            merged = merged
+            mergeable = mergeable
+            failed_checks = failed_checks
+            last_review_user = last_review_user
+    })
+}
+
+impl DriftSnapshot {
+    pub pure fn parse(src Text) Result[DriftSnapshot, Text] {
+        let root = match json.JsonValue.parse(src) {
+            Ok(v) => v
+            Err(e) => {
+                return Err(f"drift snapshot JSON parse error at byte {e.pos}: {e.message}")
+            }
+        }
+        let Some(schema_version) = root.get_int("schema_version") else {
+            return Err("drift snapshot missing integer 'schema_version'")
+        }
+        if schema_version != 1 {
+            return Err(f"unsupported drift snapshot schema_version: {schema_version}")
+        }
+        let Some(generated_at) = root.get_str("generated_at") else {
+            return Err("drift snapshot missing required string 'generated_at'")
+        }
+        if generated_at.is_empty() {
+            return Err("drift snapshot 'generated_at' must be non-empty")
+        }
+
+        let Some(rel_val) = root.get("releases") else {
+            return Err("drift snapshot missing 'releases' array")
+        }
+        var releases List[ToolRelease] = []
+        match rel_val {
+            json.JsonValue.JArr(items) => {
+                var i = 0
+                while i < items.len() {
+                    let tr = parse_tool_release(items[i], i)?
+                    releases.push(tr)
+                    i += 1
+                }
+            }
+            json.JsonValue.JNull | json.JsonValue.JBool(_) | json.JsonValue.JInt(_) | json.JsonValue.JFloat(_)
+                | json.JsonValue.JStr(_) | json.JsonValue.JObj(_) => {
+                return Err("drift snapshot 'releases' must be an array")
+            }
+        }
+
+        let Some(pr_val) = root.get("pull_requests") else {
+            return Err("drift snapshot missing 'pull_requests' array")
+        }
+        var pull_requests List[PrSnapshot] = []
+        match pr_val {
+            json.JsonValue.JArr(items) => {
+                var j = 0
+                while j < items.len() {
+                    let ps = parse_pr_snapshot(items[j], j)?
+                    pull_requests.push(ps)
+                    j += 1
+                }
+            }
+            json.JsonValue.JNull | json.JsonValue.JBool(_) | json.JsonValue.JInt(_) | json.JsonValue.JFloat(_)
+                | json.JsonValue.JStr(_) | json.JsonValue.JObj(_) => {
+                return Err("drift snapshot 'pull_requests' must be an array")
+            }
+        }
+
+        Ok(DriftSnapshot {
+                schema_version = schema_version
+                generated_at = generated_at
+                releases = releases
+                pull_requests = pull_requests
+        })
+    }
+
+    /// Offline deterministic baseline snapshot constructed purely from `registry/boards.json`
+    /// so `--dry-run` validates all monitored boards & report renderers with zero network I/O.
+    pub pure fn dry_run_from_registry(reg Registry) DriftSnapshot {
+        let tools = tracked_release_tools()
+        var releases List[ToolRelease] = []
+        var ti = 0
+        while ti < tools.len() {
+            let tool = tools[ti]
+            var pinned_tag = ""
+            var bi = 0
+            while bi < reg.boards.len() && pinned_tag.is_empty() {
+                let b = reg.boards[bi]
+                if is_board_monitored_for_drift(b) {
+                    var pi = 0
+                    while pi < b.pinned_versions.len() && pinned_tag.is_empty() {
+                        let pin = b.pinned_versions[pi]
+                        if pin.tool == tool && pin.version.starts_with("v") {
+                            pinned_tag = pin.version
+                        }
+                        pi += 1
+                    }
+                }
+                bi += 1
+            }
+            releases.push(ToolRelease { tool = tool, latest_tag = pinned_tag })
+            ti += 1
+        }
+
+        var prs List[PrSnapshot] = []
+        var j = 0
+        while j < reg.boards.len() {
+            let b = reg.boards[j]
+            if b.status.is_live_submission() && !b.pr_repo.is_empty() && b.pr_number > 0 {
+                let is_merged = b.status == BoardStatus.Merged
+                prs.push(PrSnapshot {
+                        pr_repo = b.pr_repo
+                        pr_number = b.pr_number
+                        state = if is_merged { "closed" } else { "open" }
+                        merged = is_merged
+                        mergeable = Some(true)
+                        failed_checks = 0
+                        last_review_user = "none"
+                })
+            }
+            j += 1
+        }
+
+        DriftSnapshot {
+            schema_version = 1
+            generated_at = reg.updated_at
+            releases = releases
+            pull_requests = prs
+        }
+    }
+
+    pub fn collect_live(reg Registry) DriftSnapshot {
+        let tools = tracked_release_tools()
+        var releases List[ToolRelease] = []
+        var r = 0
+        while r < tools.len() {
+            let tool = tools[r]
+            let tag = match gh_api_json(f"repos/taut-lang/{tool}/releases/latest") {
+                Some(v) => v.get_str("tag_name") ?? ""
+                None => ""
+            }
+            releases.push(ToolRelease { tool = tool, latest_tag = tag })
+            r += 1
+        }
+
+        var prs List[PrSnapshot] = []
+        var j = 0
+        while j < reg.boards.len() {
+            let b = reg.boards[j]
+            if b.status.is_live_submission() && !b.pr_repo.is_empty() && b.pr_number > 0 {
+                match gh_api_json(f"repos/{b.pr_repo}/pulls/{b.pr_number}") {
+                    Some(pr) => {
+                        let state = pr.get_str("state") ?? "open"
+                        let merged = pr.get_bool("merged") ?? false
+                        let mergeable = pr.get_bool("mergeable")
+                        let head_sha = match pr.get("head") {
+                            Some(h) => h.get_str("sha") ?? ""
+                            None => ""
+                        }
+                        let rev_json = gh_api_json(f"repos/{b.pr_repo}/pulls/{b.pr_number}/reviews")
+                            ?? json.JsonValue.array()
+                        let chk_json = if !head_sha.is_empty() {
+                            gh_api_json(f"repos/{b.pr_repo}/commits/{head_sha}/check-runs")
+                                ?? json.JsonValue.object()
+                        } else {
+                            json.JsonValue.object()
+                        }
+                        let last_rev = extract_last_login(rev_json)
+                        let failed = extract_failed_checks(chk_json)
+                        prs.push(PrSnapshot {
+                                pr_repo = b.pr_repo
+                                pr_number = b.pr_number
+                                state = state
+                                merged = merged
+                                mergeable = mergeable
+                                failed_checks = failed.len()
+                                last_review_user = last_rev
+                        })
+                    }
+                    None => {}
+                }
+            }
+            j += 1
+        }
+
+        DriftSnapshot {
+            schema_version = 1
+            generated_at = reg.updated_at
+            releases = releases
+            pull_requests = prs
+        }
+    }
+}
+
+impl DriftReport {
+    pub pure fn has_alerts(self) Bool {
+        self.alerts.len() > 0
+    }
+
+    pub pure fn evaluate(reg Registry, snap DriftSnapshot, dry_run Bool) DriftReport {
+        var alerts List[DriftAlert] = []
+        var checked_boards = 0
+        var checked_prs = 0
+        var pr_transitions = 0
+        var pin_drifts = 0
+
+        var i = 0
+        while i < reg.boards.len() {
+            let b = reg.boards[i]
+            if is_board_monitored_for_drift(b) {
+                checked_boards += 1
+
+                // 1. Check pinned tool versions against latest taut-lang/* GitHub Releases
+                var p = 0
+                while p < b.pinned_versions.len() {
+                    let pin = b.pinned_versions[p]
+                    let latest = lookup_latest_tag(snap.releases, pin.tool)
+                    if !latest.is_empty() {
+                        if pin.version.starts_with("v") && pin.version != latest {
+                            pin_drifts += 1
+                            alerts.push(DriftAlert {
+                                    kind = DriftAlertKind.PinStaleRelease
+                                    severity = "drift"
+                                    board_id = b.id
+                                    subject = f"taut-lang/{pin.tool}"
+                                    current_value = pin.version
+                                    latest_value = latest
+                                    summary = f"Board '{b.id}' pins {pin.tool}={pin.version}, but latest release is {latest}"
+                            })
+                        } else if pin.version == "pending-release" || pin.version == "main" {
+                            pin_drifts += 1
+                            alerts.push(DriftAlert {
+                                    kind = DriftAlertKind.PinReleaseAvailable
+                                    severity = "drift"
+                                    board_id = b.id
+                                    subject = f"taut-lang/{pin.tool}"
+                                    current_value = pin.version
+                                    latest_value = latest
+                                    summary = f"Board '{b.id}' pins {pin.tool}={pin.version}, and official release {latest} is now published"
+                            })
+                        }
+                    }
+                    p += 1
+                }
+
+                // 2. Check upstream PR lifecycle transitions for submitted/merged boards
+                if b.status.is_live_submission() && !b.pr_repo.is_empty() && b.pr_number > 0 {
+                    checked_prs += 1
+                    let pr_ref = f"{b.pr_repo}#{b.pr_number}"
+                    match lookup_pr_snapshot(snap.pull_requests, b.pr_repo, b.pr_number) {
+                        Some(pr) => {
+                            if pr.merged && b.status != BoardStatus.Merged {
+                                pr_transitions += 1
+                                alerts.push(DriftAlert {
+                                        kind = DriftAlertKind.PrMerged
+                                        severity = "action"
+                                        board_id = b.id
+                                        subject = pr_ref
+                                        current_value = "submitted"
+                                        latest_value = "merged"
+                                        summary = f"{pr_ref} was MERGED upstream — update registry/boards.json status to 'merged' and sync README.md"
+                                })
+                            } else if pr.state == "closed" && !pr.merged {
+                                pr_transitions += 1
+                                alerts.push(DriftAlert {
+                                        kind = DriftAlertKind.PrClosedUnmerged
+                                        severity = "action"
+                                        board_id = b.id
+                                        subject = pr_ref
+                                        current_value = "open"
+                                        latest_value = "closed"
+                                        summary = f"{pr_ref} was CLOSED without merge — inspect maintainer feedback"
+                                })
+                            }
+                            match pr.mergeable {
+                                Some(can_merge) => if !can_merge {
+                                    pr_transitions += 1
+                                    alerts.push(DriftAlert {
+                                            kind = DriftAlertKind.PrMergeConflict
+                                            severity = "action"
+                                            board_id = b.id
+                                            subject = pr_ref
+                                            current_value = "mergeable"
+                                            latest_value = "conflict"
+                                            summary = f"{pr_ref} has merge conflicts with upstream base branch"
+                                    })
+                                }
+                                None => {}
+                            }
+                            if pr.failed_checks > 0 {
+                                pr_transitions += 1
+                                alerts.push(DriftAlert {
+                                        kind = DriftAlertKind.PrFailedChecks
+                                        severity = "action"
+                                        board_id = b.id
+                                        subject = pr_ref
+                                        current_value = "0 failed"
+                                        latest_value = f"{pr.failed_checks} failed"
+                                        summary = f"{pr_ref} has {pr.failed_checks} failing upstream CI check(s)"
+                                })
+                            }
+                            if pr.last_review_user != "none" && pr.last_review_user != "cpunion"
+                                && pr.last_review_user != "github-actions[bot]"
+                            {
+                                pr_transitions += 1
+                                alerts.push(DriftAlert {
+                                        kind = DriftAlertKind.PrReviewPending
+                                        severity = "action"
+                                        board_id = b.id
+                                        subject = pr_ref
+                                        current_value = "awaiting"
+                                        latest_value = f"@{pr.last_review_user}"
+                                        summary = f"{pr_ref} latest review is from @{pr.last_review_user} — verify reply"
+                                })
+                            }
+                        }
+                        None => if !dry_run {
+                            pr_transitions += 1
+                            alerts.push(DriftAlert {
+                                    kind = DriftAlertKind.PrSnapshotMissing
+                                    severity = "action"
+                                    board_id = b.id
+                                    subject = pr_ref
+                                    current_value = "tracked"
+                                    latest_value = "unreachable"
+                                    summary = f"{pr_ref} could not be queried from GitHub API"
+                            })
+                        }
+                    }
+                }
+            }
+            i += 1
+        }
+
+        DriftReport {
+            dry_run = dry_run
+            generated_at = snap.generated_at
+            checked_boards = checked_boards
+            checked_prs = checked_prs
+            checked_releases = snap.releases.len()
+            pr_transitions = pr_transitions
+            pin_drifts = pin_drifts
+            alerts = alerts
+        }
+    }
+
+    pub pure fn to_json(self) json.JsonValue {
+        var alert_arr = json.JsonValue.array()
+        var i = 0
+        while i < self.alerts.len() {
+            let a = self.alerts[i]
+            var item = json.JsonValue.object()
+            item.put("code", json.JsonValue.JStr(a.kind.code()))
+            item.put("severity", json.JsonValue.JStr(a.severity))
+            item.put("board_id", json.JsonValue.JStr(a.board_id))
+            item.put("subject", json.JsonValue.JStr(a.subject))
+            item.put("current", json.JsonValue.JStr(a.current_value))
+            item.put("latest", json.JsonValue.JStr(a.latest_value))
+            item.put("summary", json.JsonValue.JStr(a.summary))
+            alert_arr.append(item)
+            i += 1
+        }
+        var obj = json.JsonValue.object()
+        obj.put("marker", json.JsonValue.JStr(DRIFT_TRACKER_MARKER))
+        obj.put("schema_version", json.JsonValue.JInt(1))
+        obj.put("dry_run", json.JsonValue.JBool(self.dry_run))
+        obj.put("generated_at", json.JsonValue.JStr(self.generated_at))
+        obj.put("checked_boards", json.JsonValue.JInt(self.checked_boards))
+        obj.put("checked_prs", json.JsonValue.JInt(self.checked_prs))
+        obj.put("checked_releases", json.JsonValue.JInt(self.checked_releases))
+        obj.put("pr_transitions", json.JsonValue.JInt(self.pr_transitions))
+        obj.put("pin_drifts", json.JsonValue.JInt(self.pin_drifts))
+        obj.put("alert_count", json.JsonValue.JInt(self.alerts.len()))
+        obj.put("alerts", alert_arr)
+        obj
+    }
+
+    pub pure fn to_markdown(self) Text {
+        var sb = text.TextBuilder.new()
+        sb.push(DRIFT_TRACKER_MARKER)
+        sb.push("\n# Upstream PR Status & Release Pin-Drift Report\n\n")
+        let mode = if self.dry_run { "dry-run (offline)" } else { "live" }
+        sb.push(f"- **Mode**: `{mode}`\n")
+        sb.push(f"- **Snapshot Date**: `{self.generated_at}`\n")
+        sb.push(f"- **Monitored Boards (Submitted + PR-Ready)**: `{self.checked_boards}`\n")
+        sb.push(f"- **Audited Upstream PRs**: `{self.checked_prs}`\n")
+        sb.push(f"- **Checked `taut-lang/*` Release Feeds**: `{self.checked_releases}`\n")
+        sb.push(f"- **PR Lifecycle Alerts**: `{self.pr_transitions}` | **Release Pin-Drift Alerts**: `{self.pin_drifts}`\n\n")
+
+        if self.alerts.len() == 0 {
+            sb.push("Status: **ALL CLEAR** — all tracked upstream PRs and release pins are synchronized (0 alerts).\n")
+            return sb.finish()
+        }
+
+        sb.push("## Actionable Alerts\n\n")
+        sb.push("| Code | Board | Subject | Current | Latest | Action Summary |\n")
+        sb.push("|---|---|---|---|---|---|\n")
+        var i = 0
+        while i < self.alerts.len() {
+            let a = self.alerts[i]
+            sb.push(
+                f"| `{a.kind.code()}` | `{a.board_id}` | `{a.subject}` | `{a.current_value}` | `{a.latest_value}` | {a.summary} |\n"
+            )
+            i += 1
+        }
+        sb.push("\n## Next Steps\n\n")
+        sb.push("1. Update `registry/boards.json` (`status` and/or `pinned_versions`) and any affected `entries/*/Dockerfile` pins.\n")
+        sb.push("2. Regenerate `README.md` via `./build/taut-leaderboards sync-readme` and verify with `./build/taut-leaderboards validate`.\n")
+        sb.finish()
+    }
+}
+
+impl Registry {
+    pub fn run_drift_check(
+        self,
+        dry_run Bool,
+        snapshot_path Text,
+        json_out Text,
+        md_out Text,
+        fail_on_alerts Bool
+    ) Bool {
+        let snap = if !snapshot_path.is_empty() {
+            let raw = match fs.read(snapshot_path) {
+                Ok(s) => s
+                Err(e) => {
+                    io.eprintln(f"FAIL: cannot read drift snapshot '{snapshot_path}': {e.message()}")
+                    return false
+                }
+            }
+            match DriftSnapshot.parse(raw) {
+                Ok(parsed) => parsed
+                Err(msg) => {
+                    io.eprintln(f"FAIL: invalid drift snapshot '{snapshot_path}': {msg}")
+                    return false
+                }
+            }
+        } else if dry_run {
+            DriftSnapshot.dry_run_from_registry(self)
+        } else {
+            DriftSnapshot.collect_live(self)
+        }
+
+        let report = DriftReport.evaluate(self, snap, dry_run)
+        let mode = if dry_run { "dry-run" } else if !snapshot_path.is_empty() { "snapshot" } else { "live" }
+        io.println(
+            f"DRIFT CHECK ({mode}): boards={report.checked_boards} prs={report.checked_prs} "
+            ++ f"releases={report.checked_releases} pr_transitions={report.pr_transitions} "
+            ++ f"pin_drifts={report.pin_drifts} total_alerts={report.alerts.len()}"
+        )
+
+        var i = 0
+        while i < report.alerts.len() {
+            let a = report.alerts[i]
+            io.println(f"  [{a.kind.code()}] {a.summary}")
+            i += 1
+        }
+
+        if !json_out.is_empty() {
+            let payload = report.to_json().stringify() ++ "\n"
+            match fs.write(json_out, payload) {
+                Ok(_) => {}
+                Err(e) => {
+                    io.eprintln(f"FAIL: cannot write drift JSON report '{json_out}': {e.message()}")
+                    return false
+                }
+            }
+        }
+
+        if !md_out.is_empty() {
+            let md = report.to_markdown()
+            match fs.write(md_out, md) {
+                Ok(_) => {}
+                Err(e) => {
+                    io.eprintln(f"FAIL: cannot write drift Markdown report '{md_out}': {e.message()}")
+                    return false
+                }
+            }
+        }
+
+        if fail_on_alerts && report.has_alerts() {
+            return false
+        }
+        true
+    }
+}

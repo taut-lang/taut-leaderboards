@@ -1,0 +1,15 @@
+// entries/bddicken-languages/levenshtein/levenshtein_test.taut — Unit Tests (`live=0`)
+
+@test
+fn test_levenshtein_exact_cases() {
+    assert levenshtein_distance("", "") == 0
+    assert levenshtein_distance("abc", "") == 3
+    assert levenshtein_distance("", "xyz") == 3
+    assert levenshtein_distance("kitten", "sitting") == 3
+    assert levenshtein_distance("saturday", "sunday") == 3
+    let words = split_non_empty_lines("kitten\nsitting\nsaturday\n")
+    assert words.len() == 3
+    let dists = pairwise_distances(words)
+    assert dists.len() == 3
+    assert dists[0] == 3
+}

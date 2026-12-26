@@ -12,7 +12,7 @@ pub record Validator {
 
 pure fn contains_str(xs List[Text], needle Text) Bool {
     var i = 0
-    while i < len(xs) {
+    while i < xs.len() {
         if xs[i] == needle {
             return true
         }
@@ -71,7 +71,7 @@ impl Validator {
         }
         let entries = fs.read_dir(abs)
         var i = 0
-        while i < len(entries) {
+        while i < entries.len() {
             let name = entries[i]
             if name != ".git" && name != "build" && name != ".taut-cache" {
                 let rel = if rel_dir.is_empty() { name } else { f"{rel_dir}/{name}" }
@@ -97,7 +97,7 @@ impl Validator {
         }
         var files List[Text] = []
         self.collect_files_rec(b.entry_dir, files)
-        if len(files) == 0 {
+        if files.len() == 0 {
             self.fail(f"board '{b.id}': entry_dir is empty: {b.entry_dir}")
             return
         }
@@ -105,10 +105,16 @@ impl Validator {
         var dockerfile_txt = ""
         var yaml_buf = text.TextBuilder.new()
         var i = 0
-        while i < len(files) {
+        while i < files.len() {
             let rel = files[i]
             let full = f"{self.root_dir}/{rel}"
-            let raw = fs.read(full).unwrap_or("")
+            let raw = match fs.read(full) {
+                Ok(s) => s
+                Err(e) => {
+                    self.fail(f"unreadable file {rel}: {e.message()}")
+                    ""
+                }
+            }
             if rel.ends_with(".json") {
                 match json.JsonValue.parse(raw) {
                     Ok(_) => {}
@@ -132,7 +138,7 @@ impl Validator {
         let yaml_txt = yaml_buf.finish()
 
         var p = 0
-        while p < len(b.pinned_versions) {
+        while p < b.pinned_versions.len() {
             let pin = b.pinned_versions[p]
             if pin.version != "main" && pin.version != "pending-release" {
                 if pin.tool == "taut" && !dockerfile_txt.is_empty() && !dockerfile_txt.contains(pin.version) {
@@ -160,7 +166,7 @@ impl Validator {
         var submitted = 0
 
         var i = 0
-        while i < len(reg.boards) {
+        while i < reg.boards.len() {
             let b = reg.boards[i]
             if contains_str(seen_ids, b.id) {
                 self.fail(f"duplicate board id: '{b.id}'")
@@ -210,7 +216,7 @@ impl Validator {
         }
 
         var e = 0
-        while e < len(reg.archived_exclusions) {
+        while e < reg.archived_exclusions.len() {
             let ex_repo = reg.archived_exclusions[e].upstream_repo.to_ascii_lower()
             if contains_str(seen_upstreams, ex_repo) {
                 self.fail(f"archived repo '{ex_repo}' must not appear in active boards")
@@ -222,24 +228,28 @@ impl Validator {
         var all_files List[Text] = []
         self.collect_files_rec("", all_files)
         var f = 0
-        while f < len(all_files) {
+        while f < all_files.len() {
             let rel = all_files[f]
-            if rel != "monitor_report.json" {
+            if !rel.match("monitor_report.json" | "drift_report.json" | "drift_report.md") {
                 match fs.read(f"{self.root_dir}/{rel}") {
                     Ok(content) => match scan_firewall_text(rel, content) {
                         Some(msg) => self.fail(msg)
                         None => {}
                     }
-                    Err(_) => {}
+                    Err(e) => {
+                        if !rel.ends_with(".bin") {
+                            self.fail(f"cannot read tracked file {rel}: {e.message()}")
+                        }
+                    }
                 }
             }
             f += 1
         }
 
-        if len(self.errors) > 0 {
+        if self.errors.len() > 0 {
             io.eprintln("REGISTRY VALIDATION FAILED:")
             var k = 0
-            while k < len(self.errors) {
+            while k < self.errors.len() {
                 io.eprintln(f"  - {self.errors[k]}")
                 k += 1
             }
@@ -247,9 +257,9 @@ impl Validator {
         }
 
         io.println(
-            f"REGISTRY VALIDATION PASS (Pure Taut): {len(reg.boards)} boards "
+            f"REGISTRY VALIDATION PASS (Pure Taut): {reg.boards.len()} boards "
             ++ f"(submitted/merged={submitted}, web={c_web}, formal={c_formal}, viral={c_viral}, subcompilers={c_sub}), "
-            ++ f"{len(reg.archived_exclusions)} archived exclusions, 0 firewall violations."
+            ++ f"{reg.archived_exclusions.len()} archived exclusions, 0 firewall violations."
         )
         true
     }

@@ -1,0 +1,8 @@
+// entries/bddicken-languages/hello-world/run.taut — bddicken/languages `hello-world` Entry (`0 unsafe{}`)
+
+import std.os.io
+
+pub fn main() Int {
+    io.println("Hello, World!")
+    0
+}

@@ -13,13 +13,18 @@ fn gh_api_json(endpoint Text) Option[json.JsonValue] {
     }
     match json.JsonValue.parse(res.stdout) {
         Ok(v) => Some(v)
-        Err(_) => None
+        Err(e) => {
+            if e.pos < 0 {
+                return None
+            }
+            None
+        }
     }
 }
 
 pure fn list_has(xs List[Text], item Text) Bool {
     var i = 0
-    while i < len(xs) {
+    while i < xs.len() {
         if xs[i] == item {
             return true
         }
@@ -31,13 +36,13 @@ pure fn list_has(xs List[Text], item Text) Bool {
 pure fn extract_last_login(arr json.JsonValue) Text {
     match arr {
         json.JsonValue.JArr(items) => {
-            let n = len(items)
+            let n = items.len()
             if n == 0 {
                 return "none"
             }
             let last = items[n - 1]
             match last.get("user") {
-                Some(u) => u.get_str("login").unwrap_or("unknown")
+                Some(u) => u.get_str("login") ?? "unknown"
                 None => "unknown"
             }
         }
@@ -48,7 +53,7 @@ pure fn extract_last_login(arr json.JsonValue) Text {
 
 pure fn extract_arr_len(arr json.JsonValue) Int {
     match arr {
-        json.JsonValue.JArr(items) => len(items)
+        json.JsonValue.JArr(items) => items.len()
         json.JsonValue.JNull | json.JsonValue.JBool(_) | json.JsonValue.JInt(_) | json.JsonValue.JFloat(_)
             | json.JsonValue.JStr(_) | json.JsonValue.JObj(_) => 0
     }
@@ -60,11 +65,11 @@ pure fn extract_failed_checks(payload json.JsonValue) List[Text] {
         Some(cr) => match cr {
             json.JsonValue.JArr(items) => {
                 var i = 0
-                while i < len(items) {
+                while i < items.len() {
                     let item = items[i]
-                    let conc = item.get_str("conclusion").unwrap_or("")
+                    let conc = item.get_str("conclusion") ?? ""
                     if conc.match("failure" | "timed_out" | "cancelled") {
-                        let cname = item.get_str("name").unwrap_or("unnamed")
+                        let cname = item.get_str("name") ?? "unnamed"
                         failed.push(cname)
                     }
                     i += 1
@@ -89,15 +94,15 @@ impl Registry {
 
         // 1. Verify all active GitHub target repos are unarchived
         var i = 0
-        while i < len(reg.boards) {
+        while i < reg.boards.len() {
             let b = reg.boards[i]
             if b.upstream_host == UpstreamHost.Github && !list_has(seen_repos, b.upstream_repo) {
                 seen_repos.push(b.upstream_repo)
                 match gh_api_json(f"repos/{b.upstream_repo}") {
                     Some(v) => {
-                        let stars = v.get_int("stargazers_count").unwrap_or(0)
-                        let archived = v.get_bool("archived").unwrap_or(false)
-                        let pushed_full = v.get_str("pushed_at").unwrap_or("")
+                        let stars = v.get_int("stargazers_count") ?? 0
+                        let archived = v.get_bool("archived") ?? false
+                        let pushed_full = v.get_str("pushed_at") ?? ""
                         let pushed = if pushed_full.len() >= 10 { pushed_full.slice(0, 10) } else { pushed_full }
                         io.println(f"  [REPO] {b.upstream_repo}: stars={stars} pushed={pushed} archived={archived}")
                         var entry = json.JsonValue.object()
@@ -118,25 +123,25 @@ impl Registry {
 
         // 2. Audit all live submitted/merged PRs
         var j = 0
-        while j < len(reg.boards) {
+        while j < reg.boards.len() {
             let b = reg.boards[j]
             if b.status.is_live_submission() && !b.pr_repo.is_empty() && b.pr_number > 0 {
                 match gh_api_json(f"repos/{b.pr_repo}/pulls/{b.pr_number}") {
                     Some(pr) => {
-                        let state = pr.get_str("state").unwrap_or("unknown")
-                        let merged = pr.get_bool("merged").unwrap_or(false)
+                        let state = pr.get_str("state") ?? "unknown"
+                        let merged = pr.get_bool("merged") ?? false
                         let mergeable_opt = pr.get_bool("mergeable")
                         let head_sha = match pr.get("head") {
-                            Some(h) => h.get_str("sha").unwrap_or("")
+                            Some(h) => h.get_str("sha") ?? ""
                             None => ""
                         }
                         let rev_json = gh_api_json(f"repos/{b.pr_repo}/pulls/{b.pr_number}/reviews")
-                        .unwrap_or(json.JsonValue.array())
+                            ?? json.JsonValue.array()
                         let cmt_json = gh_api_json(f"repos/{b.pr_repo}/issues/{b.pr_number}/comments")
-                        .unwrap_or(json.JsonValue.array())
+                            ?? json.JsonValue.array()
                         let chk_json = if !head_sha.is_empty() {
                             gh_api_json(f"repos/{b.pr_repo}/commits/{head_sha}/check-runs")
-                            .unwrap_or(json.JsonValue.object())
+                                ?? json.JsonValue.object()
                         } else {
                             json.JsonValue.object()
                         }
@@ -148,7 +153,7 @@ impl Registry {
                         let eff_state = if merged { "MERGED" } else { state }
                         io.println(
                             f"  [PR]   {b.id} ({b.pr_repo}#{b.pr_number}): state={eff_state} "
-                            ++ f"reviews={rev_n}(last={last_rev}) comments={cmt_n}(last={last_cmt}) failed_checks={len(failed)}"
+                            ++ f"reviews={rev_n}(last={last_rev}) comments={cmt_n}(last={last_cmt}) failed_checks={failed.len()}"
                         )
                         var pr_obj = json.JsonValue.object()
                         pr_obj.put("board", json.JsonValue.JStr(b.id))
@@ -157,7 +162,7 @@ impl Registry {
                         pr_obj.put("reviews", json.JsonValue.JInt(rev_n))
                         pr_obj.put("last_review_user", json.JsonValue.JStr(last_rev))
                         pr_obj.put("comments", json.JsonValue.JInt(cmt_n))
-                        pr_obj.put("failed_check_count", json.JsonValue.JInt(len(failed)))
+                        pr_obj.put("failed_check_count", json.JsonValue.JInt(failed.len()))
                         pr_reports.append(pr_obj)
 
                         if merged && b.status != BoardStatus.Merged {
@@ -172,8 +177,8 @@ impl Registry {
                             }
                             None => {}
                         }
-                        if len(failed) > 0 {
-                            actions.push(f"{b.pr_repo}#{b.pr_number} has {len(failed)} failed check(s)")
+                        if failed.len() > 0 {
+                            actions.push(f"{b.pr_repo}#{b.pr_number} has {failed.len()} failed check(s)")
                         }
                         if last_rev != "none" && last_rev != "cpunion" && last_rev != "github-actions[bot]" {
                             actions.push(f"{b.pr_repo}#{b.pr_number} latest review is from @{last_rev} — verify reply")
@@ -189,10 +194,10 @@ impl Registry {
         let rel_tools = ["taut", "kova", "taut-lean", "wasmvm", "carve", "gantry", "pivot"]
         var latest_tags List[Text] = []
         var r = 0
-        while r < len(rel_tools) {
+        while r < rel_tools.len() {
             let tool = rel_tools[r]
             let tag = match gh_api_json(f"repos/taut-lang/{tool}/releases/latest") {
-                Some(v) => v.get_str("tag_name").unwrap_or("")
+                Some(v) => v.get_str("tag_name") ?? ""
                 None => ""
             }
             if !tag.is_empty() {
@@ -203,14 +208,14 @@ impl Registry {
         }
 
         var b_idx = 0
-        while b_idx < len(reg.boards) {
+        while b_idx < reg.boards.len() {
             let b = reg.boards[b_idx]
             if b.status.is_live_submission() {
                 var p = 0
-                while p < len(b.pinned_versions) {
+                while p < b.pinned_versions.len() {
                     let pin = b.pinned_versions[p]
                     var t = 0
-                    while t < len(rel_tools) && t < len(latest_tags) {
+                    while t < rel_tools.len() && t < latest_tags.len() {
                         if rel_tools[t] == pin.tool {
                             let lt = latest_tags[t]
                             if !lt.is_empty() && pin.version.starts_with("v") && pin.version != lt {
@@ -230,7 +235,7 @@ impl Registry {
         if !json_out.is_empty() {
             var act_arr = json.JsonValue.array()
             var a = 0
-            while a < len(actions) {
+            while a < actions.len() {
                 act_arr.append(json.JsonValue.JStr(actions[a]))
                 a += 1
             }
@@ -240,13 +245,16 @@ impl Registry {
             report.put("submitted_prs", pr_reports)
             report.put("release_drift", drift_reports)
             report.put("action_needed", act_arr)
-            discard fs.write(json_out, report.stringify() ++ "\n")
+            match fs.write(json_out, report.stringify() ++ "\n") {
+                Ok(_) => {}
+                Err(e) => io.eprintln(f"WARN: failed to write monitor JSON '{json_out}': {e.message()}")
+            }
         }
 
-        if len(actions) > 0 {
+        if actions.len() > 0 {
             io.println("\nACTION NEEDED:")
             var a2 = 0
-            while a2 < len(actions) {
+            while a2 < actions.len() {
                 io.println(f"  * {actions[a2]}")
                 a2 += 1
             }

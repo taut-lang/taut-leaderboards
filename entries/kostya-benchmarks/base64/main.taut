@@ -1,0 +1,213 @@
+// entries/kostya-benchmarks/base64/main.taut — Pure-Taut Base64 Benchmark (`0 unsafe{}`)
+//
+// Matches kostya/benchmarks/base64 contract:
+//   - Verifies "hello" <-> "aGVsbG8=" and "world" <-> "d29ybGQ=" fixtures
+//   - Encodes & decodes 131,072-byte buffer 8,192 times using std.encoding.base64 (RFC 4648)
+//   - Optional xtime.rb TCP 127.0.0.1:9001 start/stop notification (cleanly ignored standalone)
+
+import std.collections
+import std.encoding.base64
+import std.os.env
+import std.os.io
+import std.os.net
+import std.text
+import std.time
+
+const STR_SIZE Int = 131072
+const DEFAULT_TRIES Int = 8192
+
+fn notify_xtime(msg Text) {
+    match net.TcpStream.connect_timeout("127.0.0.1", 9001, 5) {
+        Ok(stream) => {
+            discard stream.write_text(msg ++ "\n")
+            stream.close()
+        }
+        Err(code) => {
+            if code == 0 {
+                return
+            }
+        }
+    }
+}
+
+pure fn parse_pos_int(raw Text) Option[Int] {
+    let s = raw.trim()
+    if s.is_empty() {
+        return None
+    }
+    var acc = 0
+    var i = 0
+    while i < s.len()
+        invariant i >= 0 && i <= s.len()
+        invariant acc >= 0
+    {
+        let b = s.byte_at(i)
+        if b < 48 || b > 57 {
+            return None
+        }
+        if acc > 10000000 {
+            return None
+        }
+        acc = acc * 10 + (b - 48)
+        i += 1
+    }
+    if acc <= 0 {
+        return None
+    }
+    Some(acc)
+}
+
+pub pure fn verify_fixtures() Result[Bool, Text] {
+    let srcs = ["hello", "world"]
+    let dsts = ["aGVsbG8=", "d29ybGQ="]
+    var i = 0
+    while i < srcs.len() && i < dsts.len()
+        invariant i >= 0 && i <= srcs.len()
+    {
+        let src = srcs[i]
+        let dst = dsts[i]
+        let enc = base64.base64_encode_text(src)
+        if enc != dst {
+            return Err(f"encode mismatch: {enc} != {dst}")
+        }
+        let dec = match base64.base64_decode_text(dst) {
+            Ok(s) => s
+            Err(e) => {
+                return Err(f"decode error: {e}")
+            }
+        }
+        if dec != src {
+            return Err(f"decode mismatch: {dec} != {src}")
+        }
+        i += 1
+    }
+    Ok(true)
+}
+
+pure fn make_repeated_a(n Int) Bytes
+    requires n >= 0 && n <= 1048576
+{
+    var b = Bytes.with_capacity(n)
+    var i = 0
+    while i < n
+        invariant i >= 0 && i <= n
+    {
+        b.push(97u8)
+        i += 1
+    }
+    b
+}
+
+pub pure fn run_base64_counts(size Int, tries Int) Result[(Int, Int, Text, Text), Text]
+    requires size >= 4 && size <= 1048576
+    requires tries >= 1 && tries <= 100000
+{
+    let str1 = make_repeated_a(size)
+    let str2 = base64.base64_encode(str1)
+    let str3 = match base64.base64_decode(str2) {
+        Ok(b) => b
+        Err(e) => {
+            return Err(f"initial decode failed: {e}")
+        }
+    }
+    if str3.len() != str1.len() {
+        return Err("initial round-trip length mismatch")
+    }
+
+    var s_encoded = 0
+    var i = 0
+    while i < tries
+        invariant i >= 0 && i <= tries
+    {
+        let enc = base64.base64_encode(str1)
+        s_encoded = wrapping { s_encoded + enc.len() }
+        i += 1
+    }
+
+    var s_decoded = 0
+    var j = 0
+    while j < tries
+        invariant j >= 0 && j <= tries
+    {
+        let dec = match base64.base64_decode(str2) {
+            Ok(b) => b
+            Err(e) => {
+                return Err(f"decode iteration failed: {e}")
+            }
+        }
+        s_decoded = wrapping { s_decoded + dec.len() }
+        j += 1
+    }
+
+    let p2 = if str2.len() >= 4 { str2.slice(0, 4) } else { str2 }
+    Ok((s_encoded, s_decoded, "aaaa", p2))
+}
+
+pub fn main() Int {
+    match verify_fixtures() {
+        Ok(_) => {}
+        Err(e) => {
+            io.eprintln(f"fixture verification failed: {e}")
+            return 1
+        }
+    }
+
+    let tries = match env.Env.get("KOSTYA_BASE64_TRIES") {
+        Some(v) => parse_pos_int(v) ?? DEFAULT_TRIES
+        None => DEFAULT_TRIES
+    }
+    let eff_tries = if tries < 1 || tries > 100000 { DEFAULT_TRIES } else { tries }
+
+    let str1 = make_repeated_a(STR_SIZE)
+    let str2 = base64.base64_encode(str1)
+    let str3 = match base64.base64_decode(str2) {
+        Ok(b) => b
+        Err(e) => {
+            io.eprintln(f"initial decode failed: {e}")
+            return 1
+        }
+    }
+    if str3.len() != STR_SIZE {
+        io.eprintln("round-trip size mismatch")
+        return 1
+    }
+
+    notify_xtime("Taut\t0")
+
+    let t0 = time.monotonic_ns()
+    var s_encoded = 0
+    var i = 0
+    while i < eff_tries
+        invariant i >= 0 && i <= eff_tries
+    {
+        let enc = base64.base64_encode(str1)
+        s_encoded = wrapping { s_encoded + enc.len() }
+        i += 1
+    }
+    let t_encoded = ((time.monotonic_ns() - t0).as(Float)) / 1000000000.0
+
+    let t1 = time.monotonic_ns()
+    var s_decoded = 0
+    var j = 0
+    while j < eff_tries
+        invariant j >= 0 && j <= eff_tries
+    {
+        let dec = match base64.base64_decode(str2) {
+            Ok(b) => b
+            Err(e) => {
+                io.eprintln(f"decode error: {e}")
+                return 1
+            }
+        }
+        s_decoded = wrapping { s_decoded + dec.len() }
+        j += 1
+    }
+    let t_decoded = ((time.monotonic_ns() - t1).as(Float)) / 1000000000.0
+
+    notify_xtime("stop")
+
+    let p2 = if str2.len() >= 4 { str2.slice(0, 4) } else { str2 }
+    io.println(f"encode aaaa... to {p2}...: {s_encoded}, {t_encoded:.2f}")
+    io.println(f"decode {p2}... to aaaa...: {s_decoded}, {t_decoded:.2f}")
+    0
+}

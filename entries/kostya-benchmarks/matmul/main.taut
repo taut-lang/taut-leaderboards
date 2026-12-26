@@ -1,0 +1,182 @@
+// entries/kostya-benchmarks/matmul/main.taut — Pure-Taut Matrix Multiplication (`0 unsafe{}`)
+//
+// Matches kostya/benchmarks/matmul contract:
+//   - Self-checks |calc(101) - (-18.67)| <= 0.1 before timing
+//   - Transposed dense Float matrix multiply (contiguous row-major List[Float])
+//   - Optional xtime.rb TCP 127.0.0.1:9001 start/stop notification
+
+import std.os.args
+import std.os.io
+import std.os.net
+import std.text
+
+fn notify_xtime(msg Text) {
+    match net.TcpStream.connect_timeout("127.0.0.1", 9001, 5) {
+        Ok(stream) => {
+            discard stream.write_text(msg ++ "\n")
+            stream.close()
+        }
+        Err(code) => {
+            if code == 0 {
+                return
+            }
+        }
+    }
+}
+
+pure fn parse_pos_int(raw Text) Option[Int] {
+    let s = raw.trim()
+    if s.is_empty() {
+        return None
+    }
+    var acc = 0
+    var i = 0
+    while i < s.len()
+        invariant i >= 0 && i <= s.len()
+        invariant acc >= 0
+    {
+        let b = s.byte_at(i)
+        if b < 48 || b > 57 {
+            return None
+        }
+        if acc > 100000 {
+            return None
+        }
+        acc = acc * 10 + (b - 48)
+        i += 1
+    }
+    if acc <= 0 {
+        return None
+    }
+    Some(acc)
+}
+
+pure fn mm_gen(n Int, seed Float) List[Float]
+    requires n >= 2 && n <= 4096
+    ensures result.len() == n * n
+{
+    let nf = n.as(Float)
+    let tmp = seed / nf / nf
+    let total = n * n
+    var m = List.filled(total, 0.0)
+    var i = 0
+    while i < n
+        invariant i >= 0 && i <= n
+        invariant m.len() == total
+    {
+        let row_off = i * n
+        let fi = i.as(Float)
+        var j = 0
+        while j < n
+            invariant j >= 0 && j <= n
+            invariant m.len() == total
+        {
+            let fj = j.as(Float)
+            m[row_off + j] = tmp * (fi - fj) * (fi + fj)
+            j += 1
+        }
+        i += 1
+    }
+    m
+}
+
+pure fn mm_mul(n Int, a List[Float], b List[Float]) List[Float]
+    requires n >= 2 && n <= 4096
+    requires a.len() == n * n
+    requires b.len() == n * n
+    ensures result.len() == n * n
+{
+    let total = n * n
+    var b_t = List.filled(total, 0.0)
+    var i = 0
+    while i < n
+        invariant i >= 0 && i <= n
+        invariant b.len() == total
+        invariant b_t.len() == total
+    {
+        let row_off = i * n
+        var j = 0
+        while j < n
+            invariant j >= 0 && j <= n
+            invariant b.len() == total
+            invariant b_t.len() == total
+        {
+            b_t[row_off + j] = b[j * n + i]
+            j += 1
+        }
+        i += 1
+    }
+
+    var out = List.filled(total, 0.0)
+    var r = 0
+    while r < n
+        invariant r >= 0 && r <= n
+        invariant a.len() == total
+        invariant b_t.len() == total
+        invariant out.len() == total
+    {
+        let a_row = r * n
+        let o_row = r * n
+        var c = 0
+        while c < n
+            invariant c >= 0 && c <= n
+            invariant a.len() == total
+            invariant b_t.len() == total
+            invariant out.len() == total
+        {
+            let b_row = c * n
+            var sum = 0.0
+            var k = 0
+            while k < n
+                invariant k >= 0 && k <= n
+                invariant a.len() == total
+                invariant b_t.len() == total
+            {
+                sum += a[a_row + k] * b_t[b_row + k]
+                k += 1
+            }
+            out[o_row + c] = sum
+            c += 1
+        }
+        r += 1
+    }
+    out
+}
+
+pub pure fn calc_matmul(n_in Int) Float
+    requires n_in >= 2 && n_in <= 4096
+{
+    let n = (n_in / 2) * 2
+    let a = mm_gen(n, 1.0)
+    let b = mm_gen(n, 2.0)
+    let m = mm_mul(n, a, b)
+    let mid = n / 2
+    m[mid * n + mid]
+}
+
+pure fn fabs_float(x Float) Float {
+    if x < 0.0 { -x } else { x }
+}
+
+pub fn main() Int {
+    let argv = args.program_args()
+    let n = if argv.len() > 0 { parse_pos_int(argv[0]) ?? 100 } else { 100 }
+    if n < 2 || n > 4096 {
+        io.eprintln("n must be in 2..=4096")
+        return 1
+    }
+
+    let left = calc_matmul(101)
+    let right = -18.67
+    if fabs_float(left - right) > 0.1 {
+        io.eprintln(f"{left:.6f} != {right:.6f}")
+        return 1
+    }
+
+    notify_xtime("Taut\t0")
+    let ans = calc_matmul(n)
+    notify_xtime("stop")
+
+    io.println(f"{ans:.6f}")
+    0
+}

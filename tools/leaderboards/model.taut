@@ -173,7 +173,7 @@ pure fn parse_pins(v json.JsonValue, bid Text) Result[List[PinEntry], Text] {
             let known_tools = ["taut", "kova", "taut-lean", "wasmvm", "carve", "gantry", "pivot"]
             var out List[PinEntry] = []
             var i = 0
-            while i < len(known_tools) {
+            while i < known_tools.len() {
                 let tool = known_tools[i]
                 match v.get(tool) {
                     None => {}
@@ -191,7 +191,7 @@ pure fn parse_pins(v json.JsonValue, bid Text) Result[List[PinEntry], Text] {
                 }
                 i += 1
             }
-            if len(out) == 0 {
+            if out.len() == 0 {
                 return Err(f"board '{bid}': pinned_versions must declare at least one known tool version")
             }
             Ok(out)
@@ -339,11 +339,11 @@ impl Registry {
         var boards List[BoardEntry] = []
         match boards_val {
             json.JsonValue.JArr(items) => {
-                if len(items) == 0 {
+                if items.len() == 0 {
                     return Err("'boards' array must be non-empty")
                 }
                 var i = 0
-                while i < len(items) {
+                while i < items.len() {
                     let b = parse_board(items[i], i)?
                     boards.push(b)
                     i += 1
@@ -361,7 +361,7 @@ impl Registry {
             Some(ex_val) => match ex_val {
                 json.JsonValue.JArr(items) => {
                     var j = 0
-                    while j < len(items) {
+                    while j < items.len() {
                         let ctx = f"archived_exclusions[{j}]"
                         let repo = req_str(items[j], "upstream_repo", ctx)?
                         let date = req_str(items[j], "archived_date", ctx)?

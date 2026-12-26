@@ -1,0 +1,23 @@
+// entries/kostya-benchmarks/json/json_test.taut — Unit Tests (`live=0`)
+
+@test
+fn test_kostya_json_self_check_and_unknown_fields() {
+    assert verify_self().is_ok()
+    let sample = """
+    {
+      "coordinates": [
+        {"x": -1.5e-30, "y": 4.0e30, "z": 0.25, "name": "abcdef 1234", "opts": {"1": [1, true]}},
+        {"x": -2.5e-30, "y": 6.0e30, "z": 0.75, "name": "ghijkl 5678", "opts": {"1": [1, true]}}
+      ],
+      "info": "some info"
+    }
+    """
+    let Ok(avg) = calc_average_coord(sample) else {
+        assert false
+        return
+    }
+    assert avg.z == 0.5
+    assert avg.x < 0.0
+    assert avg.y > 1.0e30
+    assert calc_average_coord("{\"coordinates\":[]}").is_err()
+}

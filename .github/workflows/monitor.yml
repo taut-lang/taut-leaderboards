@@ -5,11 +5,16 @@ on:
     - cron: "30 1 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+  issues: write
+
 env:
   TAUT_VERSION: v0.8.0
   TAUT_SHA256: 4deaad4f4ade338a5d77393b6798e339063cd21964bdc97d926d6cc718da051b
   KOVA_VERSION: v1.4.0
   KOVA_SHA256: b0a845569ebf79c396e69ed32a9b46dbdf3759a6557d23849e8f304b1ec22b47
+  TRACKER_TITLE: "[Monitor] Upstream PR Status & Release Pin-Drift Tracker"
 
 jobs:
   monitor:
@@ -55,15 +60,56 @@ jobs:
           mkdir -p build
           taut build --backend kova tools/leaderboards/main.taut -o build/taut-leaderboards
 
+      - name: Run Pure-Taut merged-PR & release pin-drift audit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./build/taut-leaderboards drift-check --json-out drift_report.json --md-out drift_report.md
+
+      - name: Sync single deduplicated drift tracking issue (Zero Duplicates)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ALERT_COUNT=$(grep -o '"alert_count":[0-9]*' drift_report.json | head -n 1 | cut -d: -f2 || echo "0")
+          EXISTING_NUM=$(gh issue list --state open --limit 50 --json number,title,body \
+            --jq '.[] | select(.body | contains("<!-- taut-leaderboards-drift-monitor -->")) | .number' | head -n 1 || true)
+
+          if [ "${ALERT_COUNT:-0}" -gt 0 ]; then
+            if [ -n "$EXISTING_NUM" ]; then
+              OLD_HASH=$(gh issue view "$EXISTING_NUM" --json body --jq '.body' | sha256sum | awk '{print $1}')
+              NEW_HASH=$(sha256sum drift_report.md | awk '{print $1}')
+              if [ "$OLD_HASH" != "$NEW_HASH" ]; then
+                gh issue edit "$EXISTING_NUM" --body-file drift_report.md
+                echo "Updated existing drift tracker issue #${EXISTING_NUM} (${ALERT_COUNT} alert(s))"
+              else
+                echo "Drift tracker issue #${EXISTING_NUM} already up to date (0 duplicate updates)"
+              fi
+            else
+              gh issue create --title "$TRACKER_TITLE" --body-file drift_report.md
+              echo "Opened new drift tracker issue (${ALERT_COUNT} alert(s))"
+            fi
+          else
+            if [ -n "$EXISTING_NUM" ]; then
+              gh issue edit "$EXISTING_NUM" --body-file drift_report.md
+              gh issue close "$EXISTING_NUM" --comment "All tracked upstream PRs and release pins are synchronized (0 alerts)."
+              echo "Closed resolved drift tracker issue #${EXISTING_NUM}"
+            else
+              echo "All clear (0 alerts, no open drift tracker issue)"
+            fi
+          fi
+
       - name: Run strict Pure-Taut upstream PR & archival monitor
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./build/taut-leaderboards monitor --fail-on-action-needed --json-out monitor_report.json
 
-      - name: Upload daily monitor report
+      - name: Upload daily monitor & drift reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: daily-monitor-report
-          path: monitor_report.json
+          path: |
+            monitor_report.json
+            drift_report.json
+            drift_report.md
           if-no-files-found: ignore
