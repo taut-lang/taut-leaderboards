@@ -4,40 +4,50 @@
   "subcompiler": "carve",
   "language": "C++23 / C17",
   "pinned_commit": "8553779",
+  "staged_branch_commit": "e0f9d45",
   "baseline": "Homebrew clang++ 22.1.8 (-stdlib=libc++ -std=c++23 -O3)",
   "zero_hack_d84": true,
+  "geomean_vs_clang": 0.731,
   "workloads": [
     {
       "id": "related_post_gen",
       "upstream_repo": "zupat/related_post_gen",
       "source": "related_post_gen/main.cpp",
       "parity": "bit-exact vs clang++ -O3 (5k/20k/60k) + verify.py PASS",
-      "carve_5k_proc_ms": 22.76,
-      "clang_5k_proc_ms": 13.5
+      "carve_5k_proc_ms": 10.42,
+      "carve_5k_baseline_ms": 22.76,
+      "clang_5k_proc_ms": 13.81,
+      "carve_20k_proc_ms": 152.11,
+      "clang_20k_proc_ms": 202.09,
+      "carve_60k_proc_ms": 1249.67,
+      "clang_60k_proc_ms": 1703.38
     },
     {
       "id": "kostya_base64",
       "upstream_repo": "kostya/benchmarks",
       "source": "kostya/base64.cpp",
       "expected_checksum": "1431666688/1073741824",
-      "carve_wall_ms": 865.9,
-      "clang_wall_ms": 678.3
+      "carve_wall_ms": 536.2,
+      "carve_baseline_ms": 865.9,
+      "clang_wall_ms": 528.6
     },
     {
       "id": "kostya_matmul",
       "upstream_repo": "kostya/benchmarks",
       "source": "kostya/matmul.cpp",
       "expected_checksum": "-287.000333",
-      "carve_wall_ms": 2321.9,
-      "clang_wall_ms": 1908.9
+      "carve_wall_ms": 650.9,
+      "carve_baseline_ms": 2321.9,
+      "clang_wall_ms": 1762.8
     },
     {
       "id": "kostya_brainfuck",
       "upstream_repo": "kostya/benchmarks",
       "source": "kostya/brainfuck.cpp",
       "expected_checksum": "Output checksum: 23280",
-      "carve_wall_ms": 1119.6,
-      "clang_wall_ms": 1141.3
+      "carve_wall_ms": 1014.1,
+      "carve_baseline_ms": 1119.6,
+      "clang_wall_ms": 1000.2
     }
   ],
   "svcomp_readiness": {

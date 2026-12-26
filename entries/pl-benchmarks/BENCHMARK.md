@@ -64,6 +64,17 @@ All measurements below were collected sequentially on an Apple M4 Max (`arm64`, 
 | `5000` | **Taut (`kova -O3`)** | **1,440.14** | **1,524.83** | `6d36f1f6378f34eb52f92d118912b22f` | **Strict IEEE-754 (`1`/`200`/`500` exact)** |
 | `5000` | Go 1.27 (`1.go`) | 2,546.85 | 2,714.61 | `acb9c02f7b04e9c648e774c3ed806945` | ARM64 FMA drift (fails `200_out`/`500_out`) |
 
+## Wave-5 Independent Next-Gen Re-Verification (`v0.8.0 taut + kova@ad5ff4c`, `--opt O3`)
+
+Sequential Apple M4 Max (`--nice 10`) A/B re-verification of all 4 unmodified entries (`v0.8.0 + kova v1.4.0` vs `v0.8.0 + kova@ad5ff4c`, 3 runs each, 100% byte-exact parity):
+
+| Problem (Input) | Pinned `v0.8.0 + v1.4.0` | **Next-Gen `v0.8.0 + kova@ad5ff4c`** | vs Go 1.27 (`1.go`) | Exact Output / MD5 |
+|---|---:|---:|---|---|
+| **`binarytrees(18)`** | 457.8 ms min / 470.2 ms med | **441.0 ms** min / **462.3 ms** med (`17.95 MiB` RSS) | **`3.07×` faster than Go 1.27** (`1,352.5 ms`), `0` GC pauses | `524287` **EXACT** |
+| **`mandelbrot(5000)`** | **992.4 ms** min / 1,037.1 ms med | **1,018.5 ms** min / **1,038.8 ms** med (`25.84 MiB` RSS) | **`2.50×–2.57×` faster than Go 1.27** (`2,546.9 ms`), strict IEEE-754 | `6d36f1f6378f34eb52f92d118912b22f` **EXACT** |
+| **`spectral-norm(4000)`** | **488.9 ms** min / 498.0 ms med | 514.8 ms min / 531.7 ms med (`1.94 MiB` RSS) | **`1.09×–1.19×` faster than Go 1.27** (`560.5 ms` min / `634.4 ms` med) | `1.274224153` **EXACT** |
+| **`nbody(5000000)`** | **754.4 ms** min / 755.9 ms med | 814.9 ms min / 863.9 ms med (`1.84 MiB` RSS) | Honest regression check: `kova@ad5ff4c` +8% on scalar `nbody` (`754 -> 815 ms`) vs `v1.4.0`; tracked for next Kova tune | `-0.169083134` **EXACT** |
+
 ## Key Engineering Findings
 
 1. **Perceus RC crushes GC on `binarytrees`**: Taut `kova -O3` finishes `binarytrees(18)` in **475.2 ms** (**2.85x faster than Go 1.27** and **1.48x–1.77x faster than LLVM `-O3`**) with zero GC pauses and deterministic `live=0` deallocation.

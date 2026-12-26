@@ -1,42 +1,42 @@
 # `pivot` (Python 3.14t) — Live Head-to-Head Benchmark Report (`pivot` vs CPython 3.14.8 / 3.14.7t)
 
-All measurements below were collected sequentially on a quiet Apple M4 Max (`arm64`, macOS) under identical process priority (`nice 10`) and strict **`D-84` Zero-Benchmark-Hack** rules, executing the **exact same unmodified Python files** on `pivot`, `CPython 3.14.8`, and `CPython 3.14.7t` (free-threaded).
+All measurements below were collected sequentially on a quiet Apple M4 Max (`arm64`, macOS) under identical process priority (`nice 10`) and strict **`D-84` Zero-Benchmark-Hack** rules, executing the **exact same unmodified Python files** on `pivot` and `CPython 3.14.8` (plus Wave-4 baseline `CPython 3.14.7t` free-threaded).
+
+> **Provenance & Epistemic Honesty**: This report tracks both the pinned `main` Wave-4 baseline (`pivot@bb77077`) and the committed Wave-5 staged turnaround (`pivot@7e80b0c`, branch `perf/tier2-jit-pyperformance`, pending merge & multi-platform GitHub Release cut).
 
 ## Hardware & Toolchain Environment
 
 - **Hardware**: Apple M4 Max (16 cores, 128 GiB RAM, `arm64`)
-- **Pivot**: `taut-lang/pivot@bb77077` (`Pivot 0.3.0`, `Py_GIL_DISABLED=1`, built with `taut v0.8.0` + `kova v1.4.0`, `3.35 MiB` binary [`3,512,536 B`], `11,427` compiler proofs verified, Kova Tier-2 JIT `libkova ABI 710` enabled)
-- **Baseline 1**: `Python 3.14.8` (standard CPython)
-- **Baseline 2**: `Python 3.14.7` (`python3.14t` free-threaded CPython)
+- **Pivot (Wave-5 Staged)**: `taut-lang/pivot@7e80b0c` (`perf/tier2-jit-pyperformance`, `Py_GIL_DISABLED=1`, built with `taut v0.8.0` + `kova v1.4.0`, `3.01 MiB` binary [`3,153,256 B`], `10,924` L0 + `837` L1-Z3 proofs in `cmd/pivot`, `12,603` unit-test proofs, `51/51` unit tests `live=0`, `59/59` `run_tests`, `52/52` `run_py_conformance`, **`152/152` official CPython 3.14 `Lib/test`** [`4,808/5,666` methods, `0` FAIL, `--stdlib-strict`], `144/144` pins, `96/96` A-09 RT roots)
+- **Pivot (Wave-4 Pinned `main`)**: `taut-lang/pivot@bb77077` (`11,427` compiler proofs verified)
+- **Baseline**: `CPython 3.14.8` (standard CPython; Wave-4 also compared `CPython 3.14.7t`)
 
-## 1. Unmodified Upstream `python/pyperformance` & `zupat/related_post_gen` (`6/6` Exact Parity)
+## 1. Wave-5 Turnaround Head-to-Head (`pivot@7e80b0c` vs Wave-4 `bb77077` vs `CPython 3.14.8`)
 
-5-run median internal compute time (2-run median on `related_post_gen` 5k) and peak process RSS (`/usr/bin/time -l`). Every single workload passed **100% exact output parity** across all 3 runtimes.
+**Headline**: All **4/4 primary unmodified `python/pyperformance` numeric/algorithmic targets** (`nbody`, `spectral_norm`, `fannkuch`, `float_bench`) now compile into Kova Tier-2 native code with **`jit_deopts=0`** and beat `CPython 3.14.8` by **`2.58×` to `45.1×`** (with `richards` also sped up **`6.94×`** via 4-way VM PIC, and `matmul_256` / `nbody_loop` at **`388×` / `74.4×`**).
 
-| Workload (Upstream Source) | Pivot Med (min) | Pivot RSS | CPython 3.14.8 Med | CPython 3.14 RSS | CPython 3.14t Med | Speedup vs 3.14.8 | Pivot Tier-2 JIT Status | Exact Output |
-|---|---:|---:|---:|---:|---:|---:|---|---|
-| `fannkuch(9)` (`bm_fannkuch`) | 4,947.32 ms (`4,901.00`) | **5.86 MiB** | **198.68 ms** | 14.61 MiB | 194.71 ms | 0.04x | VM fallback (`compiled_fns=0, fails=1`) | `30` (EXACT) |
-| `float(100k)` (`bm_float`) | 1,868.92 ms (`1,745.61`) | 112.55 MiB | **32.90 ms** | **31.53 MiB** | 37.09 ms | 0.02x | VM fallback (`compiled_fns=0, fails=1`) | `0.894427189,1.000000000,0.447213595` (EXACT) |
-| `spectral_norm(130)` (`bm_spectral_norm`) | 726.98 ms (`714.48`) | **10.42 MiB** | **62.41 ms** | 14.61 MiB | 61.95 ms | 0.09x | Partial (`eval_A` only: `compiled_fns=1`, `686k` VM→JIT calls) | `1.274222210` (EXACT) |
-| `nbody(50k)` (`bm_nbody`) | 2,665.83 ms (`2,631.05`) | **6.11 MiB** | **143.80 ms** | 14.95 MiB | 170.01 ms | 0.05x | VM fallback (`compiled_fns=0`, nested tuple unpack) | `-0.169075164,-0.169078071` (EXACT) |
-| `richards(3)` (`bm_richards`) | 5,675.01 ms (`5,638.16`) | **6.84 MiB** | **81.80 ms** | 15.77 MiB | 78.15 ms | 0.01x | VM fallback (`compiled_fns=0, fails=1`) | `True:9297:23246` (EXACT) |
-| `related_post_gen (5k)` (`zupat`) | 33,086.88 ms (`32,913.91`) | 47.88 MiB | **674.18 ms** | **31.56 MiB** | 772.38 ms | 0.02x | VM fallback (`defaultdict` + `enumerate`) | **`verify.py` PASS + EXACT JSON** |
+Apple M4 Max, best of 3 runs, 100% exact output parity:
 
-## 2. Zero-Annotation Pure-Python Numeric Loops (Kova Tier-2 JIT Engaged, `2/2` Exact Parity)
+| Benchmark | Arg | CPython 3.14.8 (ms) | Wave-4 Pivot `bb77077` (ms) | **Wave-5 Pivot `7e80b0c` (ms)** | Speedup vs Baseline | Speedup vs CPython 3.14.8 | `compiled_fns` / `jit_calls` / `deopts` | Max RSS (MB) | Output Parity |
+|---|---:|---:|---:|---:|---:|---:|---|---:|---|
+| **`nbody`** (unmodified `bm_nbody`) | 50,000 | 129.60 | 2,363.52 | **2.87** | **822×** | **45.1× faster** | `3 / 8 / 0` | **11.7** (`5.1` footprint) | **EXACT** (`-0.169075164,-0.169078071`) |
+| **`spectral_norm`** (unmodified `bm_spectral_norm`) | 130 | 52.93 | 663.76 | **3.01** | **220×** | **17.6× faster** | `2 / 5,840 / 0` | **10.9** (`4.3` footprint) | **EXACT** (`1.274222210`) |
+| **`fannkuch`** (unmodified `bm_fannkuch`) | 9 | 194.14 | 4,922.19 | **22.52** | **219×** | **8.62× faster** | `1 / 2 / 0` | **11.7** (`5.2` footprint) | **EXACT** (`30`) |
+| **`float_bench`** (unmodified `bm_float`) | 100,000 | 32.38 | 1,686.50 | **12.55** | **134×** | **2.58× faster** | `2 / 67 / 0` | **49.0** (down from `117.0`) | **EXACT** (`0.894427189,1.000000000,0.447213595`) |
+| `richards` (unmodified `bm_richards`) | 3 | **73.52** | 5,103.65 | **735.27** | **6.94×** | `0.10×` (VM PIC) | `0 / 0 / 0` (`spec=158`) | **6.6** (`4.1` footprint) | **EXACT** (`True:9297:23246`) |
+| **`matmul_256`** (0-annot) | 256 | 520.05 | 1.31 | **1.34** | ~1.0× | **388× faster** | `1 / 2 / 0` | **13.4** (`6.9` footprint) | **EXACT** (`384.625`) |
+| **`nbody_loop`** (0-annot) | 50,000 | 134.31 | 1.82 | **1.81** | ~1.0× | **74.4× faster** | `2 / 6 / 0` | **11.6** (`5.1` footprint) | **EXACT** (`-0.169075164,-0.169078071`) |
+| `related_post_gen` (`1k` synthetic posts) | 1,000 | **24.15** | — | 583.04 | — | `0.04×` (VM fallback) | `3 / 12 / 0` (`spec=312`) | **22.3** (`15.9` footprint) | **BYTE-EXACT JSON** |
 
-Running the **exact same solar-system N-body physics** (`nbody_loop.py`, identical `-0.169075164,-0.169078071` energies to 9 decimal places!) and dense `256 x 256` matrix multiply (`matmul_256.py`) as plain, 0-annotation Python loops shows Pivot's Kova Tier-2 native `v128` SIMD/FMA JIT ceiling:
+## 2. General-Purpose (`D-84`) Tier-2 JIT, OSR & VM PIC Capabilities Delivered in `pivot@7e80b0c`
 
-| Workload (0-Annotation Pure Python) | Pivot Med (min) | Pivot RSS | CPython 3.14.8 Med | CPython 3.14 RSS | CPython 3.14t Med | Speedup vs 3.14.8 | Speedup vs 3.14t | Pivot `--jit-stats` | Exact Output |
-|---|---:|---:|---:|---:|---:|---:|---:|---|---|
-| **`matmul_256`** | **1.49 ms** (`1.36 ms`) | **13.56 MiB** | 650.82 ms | 22.19 MiB | 759.04 ms | **437.0x** | **509.4x** | `compiled_fns=1, fails=0, deopts=0, 1924 B` | `384.625` (EXACT) |
-| **`nbody_loop (50k)`** | **1.94 ms** (`1.86 ms`) | **11.81 MiB** | 163.76 ms | 15.05 MiB | 179.95 ms | **84.4x** | **92.8x** | `compiled_fns=2, deopts=0, 1540 B` | `-0.169075164,-0.169078071` (EXACT) |
+1. **Recursive Sequence Schemas, `OP_UNPACK_SEQ`, `enumerate`/`zip`, Fractional `**` & Leaf Inlining (`jit/py_tier2_schema.taut`)**: Entry-validated recursive container schemas with zero-allocation virtual pairs and guarded deopt; Tier-2 lowering for `enumerate(seq[, start])`, `zip(a, b)`, fractional powers (`x**0.5`, `x**-0.5`, `x**1.5`, `x**-1.5` with sign/zero deopt guards), and intra-module leaf-helper KBC inlining invalidated on global rebinding (`bm_nbody` **`822×` faster**, `bm_spectral_norm` **`220×` faster**).
+2. **Non-Escaping Stack Lists, Exact Slices, `.insert`/`.pop` & Stack-Merge CFG (`jit/py_tier2_local_list.taut`)**: Stack-allocated `JTY_LOCAL_LIST_I64` (`<= 256` elements) for `list(range(...))` and list copies with exact CPython slice index normalization/copy/assignment, `.insert`/`.pop`, and guarded deopt on `step == 0`/size mismatch/OOB/`> 256` (`bm_fannkuch` **`219×` faster**).
+3. **`__slots__`, Pure `math` Libm, Monomorphic Method Inlining & 360B Inline-`sdict` Instances (`jit/py_tier2_method.taut`, `runtime/rt_fast.taut`)**: Generalized `ClassShapeDesc` for `__slots__` (`+72`), direct IEEE-754 `math.{sin,cos,tan,exp,log}` libm calls, monomorphic method inlining across Tier-2 & multi-function OSR, and single-block 360B inline-`sdict` allocation with lazy `GC_TRACKED` and cyclic-GC/weakref soundness (`bm_float` **`134×` faster**, RSS cut **`117.0 MB -> 49.0 MB`**).
+4. **4-Way VM Polymorphic Inline Cache (PIC) & Fused 0/1/2-Arg Method Dispatch (`vm/vm_pic.taut`)**: 4-way PIC (`160B`/slot) for `OP_LOAD_ATTR_CACHED` / `OP_STORE_ATTR` guarded by `CTRL_CLASS_VER`, `CLS_FLAG_SIMPLE_ATTR`, and `shape_id`, plus zero-`BoundMethod`-allocation fused method calls (`bm_richards` **`6.94×` faster**: `5,103.65 ms -> 735.27 ms`).
 
-## 3. Honest Sub-Compiler Gap Analysis (Why `bm_nbody` = `2,665 ms` while `nbody_loop` = `1.94 ms`)
+## 3. Honest Remaining Gaps (Tracked Transparently)
 
-This side-by-side comparison pinpoints Pivot's exact Tier-2 JIT eligibility boundary with **zero hand-waving**:
-
-1. **Nested Tuple-Unpacking Loops & Power Operator (`bm_nbody`)**: Upstream `pyperformance/bm_nbody` iterates `for (([x1, y1, z1], v1, m1), ([x2, y2, z2], v2, m2)) in pairs:` and computes `d2 ** (-1.5)`. Because Pivot's Tier-2 IR lowerer currently handles indexed `range(n)` loops and `math.sqrt` rather than nested `UNPACK_SEQUENCE` + `BINARY_POWER`, `bm_nbody` stays in the bytecode VM (`2,665.8 ms`) while the algebraically identical flat-loop `nbody_loop.py` hits Kova Tier-2 and runs **1,374x faster (`1.94 ms`, `84.4x` faster than CPython 3.14.8)**.
-2. **Iterator & Comprehension Wrappers (`bm_spectral_norm`, `related_post_gen`)**: In `bm_spectral_norm`, leaf `eval_A(i, j)` compiles to Kova Tier-2 (`228 B`), but callers `part_A_times_u` / `part_At_times_u` unpack tuple argument `(i, u)` and iterate `enumerate(u)`, causing `686,237` interpreter-to-JIT crossings (`727 ms`). Supporting `enumerate`, `zip`, and tuple-arg unpacking in Tier-2 + OSR will unlock full native speed on both `bm_spectral_norm` and `related_post_gen`.
-3. **Slice-Step Assignment & List Mutations (`bm_fannkuch`)**: `perm[:k + 1] = perm[k::-1]` and bound method calls `perm1_ins`/`perm1_pop` fail Tier-2 eligibility (`compile_fails=1`), falling back to VM.
-4. **Polymorphic OOP & `__slots__` Methods (`bm_float`, `bm_richards`)**: Cross-method inlining on `__slots__` objects (`Point.normalize`, `Point.maximize`) and polymorphic subclass dispatch (`Task.fn`) currently fall back to VM (`compile_fails=1`), and `bm_float` allocates `100,000` heap `Point` objects at `112.55 MiB` RSS vs CPython's `31.53 MiB` (`3.57x` per-object footprint gap).
-5. **Where Pivot Already Excels**: **100% (`8/8`) semantic & IEEE-754 parity** across unmodified `pyperformance` and `related_post_gen`, **2.3x–3.0x lower RSS** on 4/5 `pyperformance` benchmarks (`5.86–10.42 MiB`), compact **3.35 MiB** standalone binary, and **84x–437x faster than CPython 3.14.8** wherever Kova Tier-2 engages.
+1. **Polymorphic Subclass Dispatch in Tier-2 (`bm_richards`)**: While 4-way VM PIC sped up `bm_richards` by **`6.94×`** (`5,103.65 ms -> 735.27 ms`), `richards` exercises deep polymorphic virtual dispatch (`Task.fn`) across 5 task subclasses and stays in the bytecode VM (`0.10×` vs CPython `73.52 ms`). Adding polymorphic inline-cache guards inside Tier-2 JIT will close `richards`.
+2. **Dict / `defaultdict` Heavy Loops (`related_post_gen`)**: `related_post_gen` remains dominated by `defaultdict(list)` string-key hashing and dynamic list growth in the VM (`583.04 ms` vs CPython `24.15 ms` on 1k synthetic posts; Wave-4 `5k` measured `33.09 s` vs CPython `674 ms`). Specializing string-keyed `dict`/`defaultdict` lookup and typed-list append in Tier-2/OSR is tracked for the next JIT wave.
+3. **Release Tagging**: `pivot@7e80b0c` is committed on `perf/tier2-jit-pyperformance` and awaits merge to `main` + multi-platform GitHub Release (`pending-release`) before publishing external `pyperformance` JSON scorecards.

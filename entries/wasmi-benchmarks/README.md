@@ -1,6 +1,6 @@
 # `wasmi-labs/wasmi-benchmarks` — `wasmvm` WebAssembly 3.0 Leaderboard Pack
 
-Upstream-aligned, reproducible **WebAssembly 3.0** execution & cold-startup benchmark pack for [`wasmi-labs/wasmi-benchmarks`](https://github.com/wasmi-labs/wasmi-benchmarks) showcasing [`taut-lang/wasmvm`](https://github.com/taut-lang/wasmvm) — a formally verified, zero-GC WebAssembly 3.0 + Component Model + WASI Preview 1/2/3 runtime written in **Pure Taut** (`2.20 MiB` binary, `18,717` proofs verified, `82,374/82,374` Wasm 3.0 spec assertions passing).
+Upstream-aligned, reproducible **WebAssembly 3.0** execution & cold-startup benchmark pack for [`wasmi-labs/wasmi-benchmarks`](https://github.com/wasmi-labs/wasmi-benchmarks) showcasing [`taut-lang/wasmvm`](https://github.com/taut-lang/wasmvm) — a formally verified, zero-GC WebAssembly 3.0 + Component Model + WASI Preview 1/2/3 runtime written in **Pure Taut** (`2.20 MiB` CLI + **`2.37 MiB` embeddable `libwasmvm.a`** C-ABI with 14 `@ffi.export` symbols, `26,013` vm proofs, `72/72` Kova tests `live=0`, Lean 4 Section 18 `0 sorry`/`0 axiom`, `82,374/82,374` Wasm 3.0 spec assertions passing).
 
 > **Zero Checked-in Binary Policy**: Only human-readable UTF-8 `.wat` modules are stored under `wat/`; `.wasm` binaries are assembled deterministically at benchmark time via `wasm-tools parse` (or `wat2wasm`).
 
@@ -23,20 +23,19 @@ Upstream-aligned, reproducible **WebAssembly 3.0** execution & cold-startup benc
 
 - **Taut**: `v0.8.0` (SHA-256 verified)
 - **Kova**: `v1.4.0` (SHA-256 verified)
-- **WasmVM**: `main@60bf430` (`18,717` proofs verified; `pending-release` for multi-platform GitHub Release tarball)
+- **WasmVM**: pinned `main@60bf430`; Wave-5 staged branch `perf/tier2-wasmi-sweep-and-cabi@a2ecc28` (`libwasmvm.a` `2.37 MiB`, 14 C-ABI exports, `pending-release` for multi-platform GitHub Release tarball)
 
-## Headline Measured Results (Apple M4 Max vs Wasmtime 48.0.1, Bun 1.2.21, Node v24.10.0, Deno 2.9.6)
+## Headline Measured Results (Apple M4 Max: Wave-5 `wasmvm@a2ecc28` vs Wasmtime 48.0.1, Bun 1.2.21, Node v24.10.0, Deno 2.9.6)
 
-See [`RESULTS.md`](RESULTS.md) for the complete warm in-process execution table, native code sizes, cold CLI startup + peak RSS table, and honest notes.
+See [`RESULTS.md`](RESULTS.md) for the complete warm CLI & C-ABI execution table, native code sizes, cold CLI startup + peak RSS table, and CoreMark results.
 
-- **9 / 9 (`100%`) Exact Return-Value Parity** across all 6 runtimes (`wasmvm` Tier-2, `wasmvm` Tier-1, `wasmvm` Interpreter, `Wasmtime 48.0.1`, `Bun 1.2.21`, `Node.js v24.10.0`, `Deno 2.9.6`).
-- **9 / 9 Clean Sweep Over Wasmtime 48.0.1 on Cold End-to-End CLI (`--no-cache` vs `-C cache=n`)**: **`1.08x–1.78x` faster** (`5.75–10.50 ms` vs Wasmtime `8.45–12.02 ms`), **`3.7x–4.2x` less peak RSS** (`2.86–3.42 MiB` vs Wasmtime `11.59–12.55 MiB`), and **`21.0x` smaller CLI binary** (`2.20 MiB` vs Wasmtime `46.28 MiB`).
-- **#1 Warm In-Process Latency on 5/9 Workloads**:
-  - `fibonacci-tail (2M)` (Wasm 3.0 `return_call`): **`wasmvm --tier 2` = `0.552 ms` (`88 B` code)** — **14.7x faster than Bun (`8.097 ms`)**, **1.20x faster than Node (`0.662 ms`) & Deno (`0.664 ms`)**!
-  - `counter-local (1M)`: **`wasmvm --tier 2` = `0.257 ms` (`12 B` native ARM64 code)** — beats Node (`0.276 ms`), Deno (`0.268 ms`), and Bun (`0.363 ms`).
-  - `bulk-ops (5k)`: **`wasmvm --tier 2` = `0.495 ms`** — #1 vs Bun (`0.505 ms`), Deno (`0.513 ms`), Node (`0.525 ms`).
-  - `sieve-primes (500k)`: **`wasmvm --tier 2` = `0.518 ms`** — #1 vs Deno (`0.534 ms`), Node (`0.538 ms`), Bun (`0.550 ms`).
-  - `fibonacci-iter (2M)`: **`wasmvm --tier 1` = `0.552 ms`** — #1 vs Node (`0.561 ms`), Bun (`0.579 ms`), Deno (`0.963 ms`).
+- **9 / 9 (`100%`) Exact Return-Value Parity** across all runtimes + **9 / 9 Clean Sweep Over Wasmtime 48.0.1 on Cold CLI** (`1.08×–1.78×` faster, `3.7×–4.2×` less RSS, `21.0×` smaller binary).
+- **`matmul-f64 (96)` Tier-2 Breakthrough**: **`0.298 ms` CLI / `0.266–0.298 ms` C-ABI** (**`2.06×` faster** vs Wave-4 `0.614 ms`) — beats **`wasmvm` Tier-1 (`1.51×`)**, **Node V8 (`1.29×`)**, **Bun (`1.42×`)**, and **Deno (`1.72×`)**!
+- **`fibonacci-rec (30)`**: **`1.448 ms` CLI / `1.275–1.323 ms` C-ABI** (**`1.41–1.54×` faster** via Accumulator TRE, beating Deno `1.756 ms` and Node V8 `2.339 ms`).
+- **`counter-global (500k)`**: **`20 B` native code (`-44%`)**, `0.129–0.145 ms` C-ABI beating Bun (`0.193 ms`).
+- **`fibonacci-tail (2M)`**: **`0.577 ms` CLI / `0.516–0.699 ms` C-ABI (`88 B`)** — **`14.7×` faster than Bun (`8.466 ms`)**!
+- **CoreMark (`--nice 10`)**: **`54,686` iter/s** (`+34.5%` vs `7a8fe0d` `40,661`, matching `55,127` warm / `56,094` nice-0 peak).
+- **Embeddable `libwasmvm.a` (`2.37 MiB`, 14 `@ffi.export` C-ABI symbols)**: Verified via C host harness across all 9 Wasmi workloads (`live=0`), ready for upstream `wasmi-labs/wasmi-benchmarks` integration once tagged release lands.
 
 ## Local Reproduction
 
@@ -46,6 +45,6 @@ for f in wat/*.wat; do
   wasm-tools parse "$f" -o "/tmp/${base}.wasm"
   wasmvm validate --profile core3 "/tmp/${base}.wasm"
 done
-wasmvm bench --backend native --tier 2 --export run --warmup 2 --samples 7 --calls 1 /tmp/fibonacci-tail.wasm 2000000
+wasmvm bench --backend native --tier 2 --export run --warmup 2 --samples 7 --calls 1 /tmp/matmul-f64.wasm 96
 wasmvm run --backend native --tier 1 --no-cache --export run /tmp/sieve-primes.wasm 500000
 ```

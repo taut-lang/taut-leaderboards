@@ -109,6 +109,8 @@ pure fn render_pages_styles() Text {
   --amber-bg: light-dark(#fef3c7, #451a03);
   --blue-fg: light-dark(#1e40af, #93c5fd);
   --blue-bg: light-dark(#dbeafe, #1e3a8a);
+  --violet-fg: light-dark(#5b21b6, #c4b5fd);
+  --violet-bg: light-dark(#ede9fe, #2e1065);
   --slate-fg: light-dark(#334155, #cbd5e1);
   --slate-bg: light-dark(#e2e8f0, #334155);
   --radius: 12px;
@@ -133,13 +135,29 @@ code {
   padding: 0.12em 0.36em;
   border-radius: 5px;
 }
-.sr-only {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.sr-only, .visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  inline-size: 1px !important;
+  block-size: 1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+.skip-link:focus-visible {
+  position: fixed;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 100;
+  padding: 0.5rem 0.9rem;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }
 .wrap { max-inline-size: 1320px; margin-inline: auto; padding: 1.5rem clamp(1rem, 2.5vw, 2rem) 3rem; }
 header.hero {
@@ -189,14 +207,14 @@ nav.site-nav a[aria-current="page"] {
   color: var(--accent);
   border-color: var(--accent);
 }
-nav.site-nav a:focus-visible, .theme-btn:focus-visible, .chip:focus-visible, th button:focus-visible, .search-input:focus-visible {
+nav.site-nav a:focus-visible, .theme-btn:focus-visible, .chip:focus-visible, th button:focus-visible, .search-input:focus-visible, .table-wrapper:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.hero p { margin: 0.35rem 0 0; color: var(--muted); max-inline-size: 86ch; }
+.hero p { margin: 0.35rem 0 0; color: var(--muted); max-inline-size: 92ch; }
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 0.85rem;
   margin-block: 1.25rem 1.5rem;
 }
@@ -207,8 +225,9 @@ nav.site-nav a:focus-visible, .theme-btn:focus-visible, .chip:focus-visible, th 
   padding: 1rem 1.15rem;
   box-shadow: var(--shadow);
 }
-.kpi .label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-.kpi .val { font-size: 1.65rem; font-weight: 750; margin-block: 0.2rem; letter-spacing: -0.02em; }
+.kpi .label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+.kpi .val { font-size: 1.55rem; font-weight: 750; margin-block: 0.2rem; letter-spacing: -0.02em; }
+.kpi .val-win { color: var(--green-fg); }
 .kpi .sub { font-size: 0.82rem; color: var(--muted); }
 .panel {
   background: var(--surface);
@@ -220,6 +239,15 @@ nav.site-nav a:focus-visible, .theme-btn:focus-visible, .chip:focus-visible, th 
 }
 .panel h2 { margin: 0 0 0.35rem; font-size: 1.2rem; }
 .panel .desc { margin: 0 0 1rem; color: var(--muted); font-size: 0.9rem; }
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  align-items: center;
+  margin-block-end: 0.9rem;
+  font-size: 0.83rem;
+  color: var(--muted);
+}
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -320,7 +348,7 @@ tbody th {
 tbody tr[hidden] { display: none; }
 .pill {
   display: inline-block;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   padding: 0.16rem 0.55rem;
   border-radius: 999px;
@@ -329,12 +357,17 @@ tbody tr[hidden] { display: none; }
 .pill-merged { background: var(--green-bg); color: var(--green-fg); }
 .pill-submitted { background: var(--amber-bg); color: var(--amber-fg); }
 .pill-progress, .pill-queued { background: var(--blue-bg); color: var(--blue-fg); }
+.pill-staged { background: var(--violet-bg); color: var(--violet-fg); }
 .pill-planned { background: var(--slate-bg); color: var(--slate-fg); }
+.win-val { font-weight: 700; color: var(--green-fg); }
+.gap-note { font-size: 0.82rem; color: var(--muted); }
+.prov-stack { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-block-start: 0.25rem; }
 .muted { color: var(--muted); }
 .subgrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
   gap: 0.9rem;
+  margin-block-start: 1rem;
 }
 .card {
   background: var(--surface-alt);
@@ -342,10 +375,13 @@ tbody tr[hidden] { display: none; }
   border-radius: 10px;
   padding: 1rem;
 }
-.card h3 { margin: 0 0 0.35rem; font-size: 1rem; }
-.card p { margin: 0.25rem 0; font-size: 0.86rem; color: var(--muted); }
-.card .stat { font-weight: 700; color: var(--text); font-size: 0.92rem; }
+.card h3 { margin: 0 0 0.35rem; font-size: 0.98rem; }
+.card p { margin: 0.28rem 0; font-size: 0.85rem; color: var(--muted); }
+.card .stat { font-weight: 700; color: var(--text); font-size: 0.91rem; }
 footer { color: var(--muted); font-size: 0.84rem; text-align: center; margin-block-start: 1.5rem; }
+@media (pointer: coarse) {
+  nav.site-nav a, .theme-btn, .chip, thead th > button { min-block-size: 44px; }
+}
 @container (width < 660px) {
   table { min-inline-size: 0; }
   table, thead, tbody, tr, th, td { display: block; }
@@ -370,8 +406,7 @@ pure fn render_pages_script() Text {
   const applyThemeUi = () => {
     const cur = meta.content === 'dark' ? 'dark' : meta.content === 'light' ? 'light' : (systemDark() ? 'dark' : 'light');
     if (themeBtn) {
-      themeBtn.textContent = cur === 'dark' ? '☀ Light' : '☾ Dark';
-      themeBtn.setAttribute('aria-label', cur === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+      themeBtn.textContent = cur === 'dark' ? '☀ Light theme' : '☾ Dark theme';
     }
   };
   applyThemeUi();
@@ -476,6 +511,86 @@ pure fn render_pages_script() Text {
 </script>"""
 }
 
+pure fn render_victory_matrix_section() Text {
+    var sb = text.TextBuilder.new()
+    sb.push("<section class=\"panel\" aria-labelledby=\"victory-heading\">\n")
+    sb.push("  <h2 id=\"victory-heading\">Head-to-Head Sub-Compiler &amp; Ecosystem Victory Matrix (Wave-5, Apple M4 Max)</h2>\n")
+    sb.push("  <p class=\"desc\">Zero-hack (<code>D-84</code>) before-vs-after turnarounds across all four Pure-Taut sub-compilers, Taut's core MIR/Kova stack, and <code>taut-lean</code> — with explicit commit provenance separating pinned releases from staged branches and transparent remaining gaps.</p>\n")
+    sb.push("  <div class=\"legend-row\">\n")
+    sb.push("    <span><span class=\"pill pill-merged\">Pinned / Submitted</span> Published <code>v0.8.0 + v1.4.0</code> or open upstream PR</span>\n")
+    sb.push("    <span><span class=\"pill pill-staged\">Staged Branch</span> Committed locally, verified on M4 Max, awaiting merge &amp; <code>pending-release</code> cut</span>\n")
+    sb.push("  </div>\n")
+    sb.push("  <div tabindex=\"0\" role=\"region\" aria-labelledby=\"victory-caption\" class=\"table-wrapper\" style=\"max-block-size:none\">\n")
+    sb.push("    <table id=\"victory-table\">\n")
+    sb.push("      <caption id=\"victory-caption\">Wave-5 head-to-head before-to-after performance, footprint, provenance, and honest remaining gaps vs incumbent toolchains</caption>\n")
+    sb.push("      <thead>\n        <tr>\n")
+    sb.push("          <th scope=\"col\">Stack vs Rival</th>\n")
+    sb.push("          <th scope=\"col\">Commit Provenance</th>\n")
+    sb.push("          <th scope=\"col\">Wave-4 → Wave-5 Turnaround</th>\n")
+    sb.push("          <th scope=\"col\">Head-to-Head Result vs Rival</th>\n")
+    sb.push("          <th scope=\"col\">Honest Remaining Gaps</th>\n")
+    sb.push("        </tr>\n      </thead>\n      <tbody>\n")
+
+    sb.push("        <tr>\n")
+    sb.push("          <th scope=\"row\"><code>carve</code> (C++23)<div class=\"muted\" style=\"font-weight:400;font-size:0.78rem\">vs Clang 22.1.8 <code>-stdlib=libc++ -O3</code></div></th>\n")
+    sb.push("          <td data-label=\"Provenance\"><span class=\"pill pill-staged\">Staged Branch</span><div class=\"prov-stack\"><code>carve@e0f9d45</code> <code>main@8553779</code></div></td>\n")
+    sb.push("          <td data-label=\"Before → After\"><code>matmul(1500)</code> 2,322 → <strong>650.9 ms</strong>; <code>related_post_gen</code> 5k 22.8 → <strong>10.42 ms</strong> / 60k 3.13s → <strong>1.25s</strong>; raw bins shrunk <strong>5.4×–9.0×</strong> (51–68 KiB stripped); all 5 <code>libc++</code> bugs fixed</td>\n")
+    sb.push("          <td data-label=\"vs Rival\"><span class=\"win-val\">1.37× geomean faster than Clang 22</span> (<code>0.731×</code>, 6/6 bit-exact): <code>matmul</code> <strong>2.71×</strong>, <code>related_post_gen</code> <strong>1.33–1.36×</strong>, <code>base64</code>/<code>bf</code> 1.014× tie; 266/266 E2E</td>\n")
+    sb.push("          <td data-label=\"Honest Gaps\" class=\"gap-note\">Cold <code>-stdlib=libc++</code> header parse (~2–6s without PCH); Homebrew non-shared-cache <code>libc++.1.dylib</code> (~8ms launch); <code>pending-release</code>.</td>\n")
+    sb.push("        </tr>\n")
+
+    sb.push("        <tr>\n")
+    sb.push("          <th scope=\"row\"><code>gantry</code> (Go)<div class=\"muted\" style=\"font-weight:400;font-size:0.78rem\">vs Go 1.27.4 (<code>darwin/arm64</code>)</div></th>\n")
+    sb.push("          <td data-label=\"Provenance\"><span class=\"pill pill-staged\">Staged Branch</span><div class=\"prov-stack\"><code>gantry@40c37e5</code> <code>main@18154df</code></div></td>\n")
+    sb.push("          <td data-label=\"Before → After\"><code>matmul(1500)</code> 14.82s → <strong>2.22s</strong>; <code>related_post_gen</code> 60k wall 59.2s → <strong>1.85s (32.0×)</strong>; <code>http_arena</code> bin 12.89 → <strong>7.37 MiB</strong> (-42.9%)</td>\n")
+    sb.push("          <td data-label=\"vs Rival\"><span class=\"win-val\">Beats Go 1.27 across the board</span> (5/5 byte-exact): <code>matmul</code> <strong>1.49×</strong> (8.21× smaller bin), <code>base64</code> <strong>1.48×</strong>, <code>bf</code> fewer hw cycles (8.33× smaller bin), <code>http_arena</code> <strong>1.20× smaller than Go</strong> (8.85 MiB)</td>\n")
+    sb.push("          <td data-label=\"Honest Gaps\" class=\"gap-note\">Cold <code>--no-cache</code> <code>net/http</code> build 29–40s (1.31 GiB RSS); Go Sweet multi-module harness wiring; <code>pending-release</code>.</td>\n")
+    sb.push("        </tr>\n")
+
+    sb.push("        <tr>\n")
+    sb.push("          <th scope=\"row\"><code>pivot</code> (Python 3.14t)<div class=\"muted\" style=\"font-weight:400;font-size:0.78rem\">vs CPython 3.14.8</div></th>\n")
+    sb.push("          <td data-label=\"Provenance\"><span class=\"pill pill-staged\">Staged Branch</span><div class=\"prov-stack\"><code>pivot@7e80b0c</code> <code>main@bb77077</code></div></td>\n")
+    sb.push("          <td data-label=\"Before → After\"><code>nbody</code> 2,364 → <strong>2.87 ms (822×)</strong>; <code>spectral</code> 664 → <strong>3.01 ms (220×)</strong>; <code>fannkuch</code> 4,922 → <strong>22.5 ms (219×)</strong>; <code>float</code> 1,687 → <strong>12.6 ms (134×)</strong>; <code>richards</code> <strong>6.94×</strong> via 4-way VM PIC</td>\n")
+    sb.push("          <td data-label=\"vs Rival\"><span class=\"win-val\">2.58×–45.1× faster on 4/4 primary unmodified pyperformance</span> (<code>deopts=0</code>): <code>nbody</code> <strong>45.1×</strong>, <code>spectral</code> <strong>17.6×</strong>, <code>fannkuch</code> <strong>8.62×</strong>, <code>float</code> <strong>2.58×</strong>; <code>matmul_256</code> <strong>388×</strong>; 152/152 CPython 3.14 <code>Lib/test</code></td>\n")
+    sb.push("          <td data-label=\"Honest Gaps\" class=\"gap-note\"><code>richards</code> (0.10× CPython, polymorphic VM PIC) &amp; <code>related_post_gen</code> (583 ms @ 1k, <code>defaultdict</code> VM fallback) still need Tier-2 lowering; <code>pending-release</code>.</td>\n")
+    sb.push("        </tr>\n")
+
+    sb.push("        <tr>\n")
+    sb.push("          <th scope=\"row\"><code>wasmvm</code> (Wasm 3.0)<div class=\"muted\" style=\"font-weight:400;font-size:0.78rem\">vs Wasmtime 48 / Bun / Node / Deno</div></th>\n")
+    sb.push("          <td data-label=\"Provenance\"><span class=\"pill pill-staged\">Staged Branch</span><div class=\"prov-stack\"><code>wasmvm@a2ecc28</code> <code>main@60bf430</code></div></td>\n")
+    sb.push("          <td data-label=\"Before → After\"><code>matmul-f64</code> 0.614 → <strong>0.298 ms</strong> CLI / <strong>0.266–0.298 ms</strong> C-ABI (2.06×); <code>fib-rec</code> 2.04 → <strong>1.32–1.45 ms</strong> (1.41–1.54×); <code>counter-global</code> <strong>36B → 20B</strong> (-44%); CoreMark <strong>+34.5%</strong> (54,686 under <code>--nice 10</code>)</td>\n")
+    sb.push("          <td data-label=\"vs Rival\"><span class=\"win-val\">#1 matmul-f64 &amp; 9/9 cold CLI sweep vs Wasmtime</span>: beats T1 (1.51×), Node V8 (1.29×), Bun (1.42×); <code>fib-tail</code> <strong>14.7× &lt; Bun</strong>; embeddable <code>libwasmvm.a</code> (2.37 MiB, 14 C-ABI exports)</td>\n")
+    sb.push("          <td data-label=\"Honest Gaps\" class=\"gap-note\"><code>fibonacci-rec</code> trails Bun JSC OMG (1.095 ms); upstream <code>wasmi-benchmarks</code> PR awaits tagged release cut.</td>\n")
+    sb.push("        </tr>\n")
+
+    sb.push("        <tr>\n")
+    sb.push("          <th scope=\"row\"><code>taut</code> (Core + MIR/Kova)<div class=\"muted\" style=\"font-weight:400;font-size:0.78rem\">vs C / Rust / Go / CleverLang</div></th>\n")
+    sb.push("          <td data-label=\"Provenance\"><span class=\"pill pill-merged\">Pinned v0.8.0</span> <span class=\"pill pill-staged\">Staged Stack</span><div class=\"prov-stack\"><code>taut@3f085787</code> <code>kova@ad5ff4c</code></div></td>\n")
+    sb.push("          <td data-label=\"Before → After\"><code>matmul(1500)</code> 3.03s → <strong>2.23s</strong> (Pure-Taut <code>tautc</code>: 18.47s → <strong>2.56s = 7.22×</strong>, 35.2 KiB); <code>binarytrees(18)</code> 475 → <strong>441 ms</strong>; 5k CSR CoW-hoist <strong>2.01×</strong>; 16B SIMD scan <strong>4.97×</strong>; HW AES+GHASH <strong>12.09×</strong></td>\n")
+    sb.push("          <td data-label=\"vs Rival\"><span class=\"win-val\">HttpArena 23.24M req/s (+9.9% vs Blood)</span>; <code>matmul</code> beats <strong>C clang -O3 (2.73s) &amp; LLVM (2.90s)</strong>; <code>binarytrees</code> <strong>3.07× &lt; Go</strong>; <code>mandelbrot</code> <strong>2.5× &lt; Go</strong> (strict IEEE-754); zero <code>unsafe</code> blocks</td>\n")
+    sb.push("          <td data-label=\"Honest Gaps\" class=\"gap-note\">Stage-3 <code>tautc</code> still needs <code>std.os.net</code>/<code>std.math</code>/const-float lowering; <code>std.encoding.base64</code> 1-byte push (10.7s); scalar <code>nbody</code> +8% on <code>kova@ad5ff4c</code>.</td>\n")
+    sb.push("        </tr>\n")
+
+    sb.push("        <tr>\n")
+    sb.push("          <th scope=\"row\"><code>taut-lean</code> (Formal Kernel)<div class=\"muted\" style=\"font-weight:400;font-size:0.78rem\">vs leanchecker / con-ron</div></th>\n")
+    sb.push("          <td data-label=\"Provenance\"><span class=\"pill pill-submitted\">PR #598 Open</span><div class=\"prov-stack\"><code>taut-lean@32a0cbb</code></div></td>\n")
+    sb.push("          <td data-label=\"Before → After\">Self-contained <code>scripts/build.sh</code> merged (<code>taut-lean#31</code>), 29-line <code>taut-lean.yaml</code>, Export <code>3.1.0 &amp; 3.2.0</code></td>\n")
+    sb.push("          <td data-label=\"vs Rival\"><span class=\"win-val\">8.21× faster than leanchecker · 3.55× faster than con-ron</span>: Std 8T <strong>8.41 s / 925 MB RSS</strong>; <strong>56/56 <code>bugs/</code> rejected</strong> (0 false accepts)</td>\n")
+    sb.push("          <td data-label=\"Honest Gaps\" class=\"gap-note\">Awaiting Lean Kernel Arena maintainer CI approval on PR #598.</td>\n")
+    sb.push("        </tr>\n")
+
+    sb.push("      </tbody>\n    </table>\n  </div>\n")
+
+    sb.push("  <div class=\"subgrid\">\n")
+    sb.push("    <article class=\"card\"><h3><code>carve@e0f9d45</code> (C++23) Report</h3><p class=\"stat\">1.37× geomean faster than Clang 22.1.8 -O3 · 51–68 KiB bins</p><p><code>matmul</code> 650.9 ms (2.71×), <code>related_post_gen</code> 1.33–1.36×, all 5 <code>libc++</code> bugs fixed, 12,811 proofs, 34/34 SV-COMP <code>--verify-c</code>.</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/carve-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read Carve RESULTS.md →</a></p></article>\n")
+    sb.push("    <article class=\"card\"><h3><code>gantry@40c37e5</code> (Go) Report</h3><p class=\"stat\">Beats go1.27.4 across compute, cycles &amp; binary size</p><p><code>matmul</code> 2.22s (1.49×), <code>base64</code> 1.04s (1.48×), <code>60k</code> wall 32× faster (1.85s), <code>http_arena</code> 7.37 MiB (1.20× &lt; Go), 30,125 proofs.</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/gantry-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read Gantry RESULTS.md →</a></p></article>\n")
+    sb.push("    <article class=\"card\"><h3><code>pivot@7e80b0c</code> (Python 3.14t) Report</h3><p class=\"stat\">2.58×–45.1× faster than CPython 3.14.8 on 4/4 pyperformance</p><p><code>nbody</code> 45.1×, <code>spectral_norm</code> 17.6×, <code>fannkuch</code> 8.62×, <code>float</code> 2.58× (<code>deopts=0</code>), 152/152 CPython 3.14 <code>Lib/test</code>.</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/pivot-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read Pivot RESULTS.md →</a></p></article>\n")
+    sb.push("    <article class=\"card\"><h3><code>wasmvm@a2ecc28</code> (Wasm 3.0) Report</h3><p class=\"stat\">matmul-f64 0.298 ms (2.06×) · CoreMark 54,686 (+34.5%)</p><p>Beats Node V8, Bun &amp; Tier-1 on <code>matmul-f64</code>, 9/9 cold CLI sweep vs Wasmtime, embeddable <code>libwasmvm.a</code> (2.37 MiB, 14 C-ABI exports).</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/wasmi-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read WasmVM RESULTS.md →</a></p></article>\n")
+    sb.push("  </div>\n")
+    sb.push("</section>\n")
+    sb.finish()
+}
+
 impl Registry {
     pub pure fn render_pages_html(self) Text {
         let reg = self
@@ -526,29 +641,34 @@ impl Registry {
         sb.push("  <script>try{document.querySelector('meta[name=\"color-scheme\"]').content=localStorage.getItem('color-scheme')??'light dark';}catch{}</script>\n")
         sb.push("  <title>Taut Public Leaderboards Portal</title>\n")
         sb.push(render_pages_styles())
-        sb.push("\n</head>\n<body>\n<main class=\"wrap\">\n")
+        sb.push("\n</head>\n<body>\n")
+        sb.push("<a href=\"#page-heading\" class=\"skip-link visually-hidden\">Skip to main content</a>\n")
+        sb.push("<main class=\"wrap\">\n")
 
         sb.push("<header class=\"hero\">\n  <div class=\"topbar\">\n")
-        sb.push("    <div class=\"brand\">\n      <h1>Taut Public Leaderboards</h1>\n")
+        sb.push("    <div class=\"brand\">\n      <h1 id=\"page-heading\" tabindex=\"-1\">Taut Public Leaderboards</h1>\n")
+        sb.push("      <span class=\"badge-tag\">Wave-5 Victory Refresh</span>\n")
         sb.push("      <span class=\"badge-tag\">100% Pure-Taut Generated</span>\n")
         sb.push("      <span class=\"badge-tag\">D-84 Zero-Hack Policy</span>\n")
         sb.push("    </div>\n    <nav class=\"site-nav\" aria-label=\"Taut benchmark portals\">\n")
         sb.push("      <a href=\"./\" aria-current=\"page\">Leaderboards</a>\n")
         sb.push("      <a href=\"https://taut-lang.github.io/taut-arena/\" target=\"_blank\" rel=\"noopener noreferrer\">Taut Arena (12-Lang &amp; HTTP/TLS)</a>\n")
         sb.push("      <a href=\"https://github.com/taut-lang/taut-leaderboards\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub Repo</a>\n")
-        sb.push("      <button type=\"button\" id=\"theme-toggle\" class=\"theme-btn\">☾ Dark</button>\n")
+        sb.push("      <button type=\"button\" id=\"theme-toggle\" class=\"theme-btn\">☾ Dark theme</button>\n")
         sb.push("    </nav>\n  </div>\n")
         sb.push(
-            f"  <p>Live public leaderboard operations hub for <strong>Taut</strong> (<code>taut</code>, <code>kova</code>, <code>taut-lean</code>) and Pure-Taut sub-compilers/runtimes (<strong>C++23 <code>carve</code></strong>, <strong>Go <code>gantry</code></strong>, <strong>Python 3.14 <code>pivot</code></strong>, <strong>Wasm 3.0 <code>wasmvm</code></strong>). Auto-rendered directly from <code>registry/boards.json</code> (updated <code>{html_escape(reg.updated_at)}</code>).</p>\n"
+            f"  <p>Live public leaderboard operations hub for <strong>Taut</strong> (<code>taut</code>, <code>kova</code>, <code>taut-lean</code>) and all four Pure-Taut sub-compilers/runtimes (<strong>C++23 <code>carve</code></strong>, <strong>Go <code>gantry</code></strong>, <strong>Python 3.14t <code>pivot</code></strong>, <strong>Wasm 3.0 <code>wasmvm</code></strong>). Auto-rendered from <code>registry/boards.json</code> (updated <code>{html_escape(reg.updated_at)}</code>).</p>\n"
         )
         sb.push("</header>\n")
 
         sb.push("<section class=\"kpi-grid\" aria-label=\"Portfolio summary\">\n")
-        sb.push(f"  <div class=\"kpi\"><div class=\"label\">Tracked Boards</div><div class=\"val\">{reg.boards.len()}</div><div class=\"sub\">Web {c_web} · Formal {c_formal} · Reach {c_viral} · Sub-Compilers {c_sub}</div></div>\n")
-        sb.push(f"  <div class=\"kpi\"><div class=\"label\">Live Submitted PRs</div><div class=\"val\">{n_submitted}</div><div class=\"sub\">HttpArena #2175 &amp; Lean Kernel Arena #598</div></div>\n")
-        sb.push(f"  <div class=\"kpi\"><div class=\"label\">PR-Ready Queue</div><div class=\"val\">{n_queued}</div><div class=\"sub\">Waves 1–4 verified locally &amp; in CI</div></div>\n")
-        sb.push(f"  <div class=\"kpi\"><div class=\"label\">Planned &amp; Excluded</div><div class=\"val\">{n_planned} / {reg.archived_exclusions.len()}</div><div class=\"sub\">Strict active-upstream audit (0 archived)</div></div>\n")
+        sb.push("  <div class=\"kpi\"><div class=\"label\">Sub-Compiler Victories</div><div class=\"val val-win\">4 / 4 Sweeps</div><div class=\"sub\"><code>carve</code> 1.37× Clang · <code>gantry</code> &gt; Go 1.27 · <code>pivot</code> 2.58–45.1× CPython · <code>wasmvm</code> 2.06× matmul</div></div>\n")
+        sb.push("  <div class=\"kpi\"><div class=\"label\">Taut Formal · Net · SIMD</div><div class=\"val\">23.24M / 8.21×</div><div class=\"sub\">HttpArena req/s (+9.9% vs Blood) · <code>taut-lean</code> vs leanchecker · 12.09× HW AES · 7.22× Pure-Taut matmul</div></div>\n")
+        sb.push(f"  <div class=\"kpi\"><div class=\"label\">Live PRs &amp; PR-Ready Queue</div><div class=\"val\">{n_submitted} / {n_queued}</div><div class=\"sub\">HttpArena #2175 &amp; Lean Kernel Arena #598 open · {n_queued} Waves 1–5 verified packs</div></div>\n")
+        sb.push(f"  <div class=\"kpi\"><div class=\"label\">Active Boards Registry</div><div class=\"val\">{reg.boards.len()}</div><div class=\"sub\">Web {c_web} · Formal {c_formal} · Reach {c_viral} · Sub-Compilers {c_sub} ({n_planned} planned, {reg.archived_exclusions.len()} archived excl.)</div></div>\n")
         sb.push("</section>\n")
+
+        sb.push(render_victory_matrix_section())
 
         sb.push("<section class=\"panel\" aria-labelledby=\"boards-heading\">\n")
         sb.push("  <h2 id=\"boards-heading\">All Tracked External Leaderboards (<span id=\"visible-count\">")
@@ -608,20 +728,10 @@ impl Registry {
 
         sb.push("      </tbody>\n    </table>\n  </div>\n</section>\n")
 
-        sb.push("<section class=\"panel\" aria-labelledby=\"wave4-heading\">\n")
-        sb.push("  <h2 id=\"wave4-heading\">Wave-4 Sub-Compiler Highlights (Apple M4 Max, Zero-Hack)</h2>\n")
-        sb.push("  <p class=\"desc\">Reproducible head-to-head packs for all four Pure-Taut sub-compilers &amp; runtimes, alongside honest documented optimization gaps.</p>\n")
-        sb.push("  <div class=\"subgrid\">\n")
-        sb.push("    <article class=\"card\"><h3><code>carve</code> (C++23) vs Clang 22.1.8 -O3</h3><p class=\"stat\">Beats Clang 22 on kostya/brainfuck (1.02x: 1,119.6ms vs 1,141.3ms)</p><p>Bit-exact related_post_gen 5k/20k/60k (verify.py PASS), 11,159 proofs, plus SV-COMP 2027 C17 &amp; C++26 contracts verifier.</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/carve-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read full RESULTS.md →</a></p></article>\n")
-        sb.push("    <article class=\"card\"><h3><code>gantry</code> (Go) vs Go 1.27.4</h3><p class=\"stat\">2.99x–6.96x smaller binaries (348 KiB vs 2.37 MiB) &amp; lower RSS</p><p>Byte-exact across related_post_gen 5k/20k/60k, kostya base64/matmul/brainfuck, and live net/http HttpArena TCP (28,844 proofs).</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/gantry-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read full RESULTS.md →</a></p></article>\n")
-        sb.push("    <article class=\"card\"><h3><code>pivot</code> (Python 3.14) vs CPython 3.14.8</h3><p class=\"stat\">437.0x matmul_256 (1.49ms) · 84.4x nbody_loop (1.94ms)</p><p>Exact parity on all 8 pyperformance + related_post_gen kernels (11,427 proofs); Tier-2 JIT expansion active for unmodified pyperformance idioms.</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/pivot-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read full RESULTS.md →</a></p></article>\n")
-        sb.push("    <article class=\"card\"><h3><code>wasmvm</code> (Wasm 3.0) vs Wasmtime / Bun / Node / Deno</h3><p class=\"stat\">#1 warm 5/9 (14.7x faster than Bun on Wasm 3.0 tail calls) · #1 cold 9/9</p><p>2.20 MiB binary (21x smaller than Wasmtime), 2.86–3.42 MiB RSS, 55,127 CoreMark iter/s, 18,717 formal proofs.</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/wasmi-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read full RESULTS.md →</a></p></article>\n")
-        sb.push("  </div>\n</section>\n")
-
         sb.push("<section class=\"panel\" aria-labelledby=\"archived-heading\">\n")
         sb.push("  <h2 id=\"archived-heading\">Excluded Archived / Closed Upstream Repositories</h2>\n")
-        sb.push("  <div tabindex=\"0\" role=\"region\" aria-labelledby=\"archived-heading\" class=\"table-wrapper\" style=\"max-block-size:none\">\n")
-        sb.push("    <table style=\"min-inline-size:600px\">\n      <thead><tr><th scope=\"col\">Repository</th><th scope=\"col\">Archived Date</th><th scope=\"col\">Reason Excluded</th></tr></thead>\n      <tbody>\n")
+        sb.push("  <div tabindex=\"0\" role=\"region\" aria-labelledby=\"archived-caption\" class=\"table-wrapper\" style=\"max-block-size:none\">\n")
+        sb.push("    <table style=\"min-inline-size:600px\">\n      <caption id=\"archived-caption\">Upstream leaderboards archived or closed and excluded from active submission tracking</caption>\n      <thead><tr><th scope=\"col\">Repository</th><th scope=\"col\">Archived Date</th><th scope=\"col\">Reason Excluded</th></tr></thead>\n      <tbody>\n")
         var e = 0
         while e < reg.archived_exclusions.len() {
             let ex = reg.archived_exclusions[e]

@@ -5,6 +5,7 @@
   "upstream_url": "https://pkg.go.dev/golang.org/x/benchmarks/sweet",
   "subcompiler": "gantry",
   "pinned_gantry_commit": "18154df",
+  "staged_branch_commit": "40c37e5",
   "go_target_versions": [
     "1.24",
     "1.25",
@@ -15,7 +16,7 @@
     "std_compat_gate": "70/70 (100%)",
     "llgo2_std_packages": "143/179 (79.9%)",
     "goroot_test_full_tree": "2485/2509 (99.04%)",
-    "formal_proofs": "28844 Taut proofs + 2175 runtime proofs + 90 Lean 4 theorems (0 sorry)"
+    "formal_proofs": "30125 unit-test Taut proofs + 4821 runtime proofs + 90 Lean 4 theorems (0 sorry)"
   },
   "sweet_workload_readiness": [
     {
