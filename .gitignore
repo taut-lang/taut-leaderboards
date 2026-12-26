@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+monitor_report.json
+.DS_Store

@@ -1,0 +1,40 @@
+name: Leaderboards Registry & Entry CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    name: Registry, Mirrors, Firewall & README Sync (Ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML for checker YAML validation
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Validate registry schema, entry mirrors, pinned versions & firewall
+        run: python3 scripts/validate_registry.py
+
+      - name: Verify README.md is synced with registry/boards.json
+        run: python3 scripts/sync_readme.py --check
+
+      - name: Non-blocking upstream PR & release drift snapshot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/monitor_upstream.py --json-out monitor_report.json || true
+
+      - name: Upload monitor snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitor-snapshot
+          path: monitor_report.json
+          if-no-files-found: ignore

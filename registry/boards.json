@@ -1,0 +1,383 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-26",
+  "governance": {
+    "policy": "D-84 Zero-Benchmark-Hack",
+    "rules": [
+      "Idiomatic Taut / sub-compiler code only: zero benchmark-specific compiler flags or input memorization.",
+      "Every submission entry must be mirrored under entries/<id>/ with pinned toolchain versions and reproducible local validation.",
+      "Every submitted PR is monitored daily in CI for upstream review comments, CI regressions, archived repos, and stale release pins."
+    ]
+  },
+  "boards": [
+    {
+      "id": "http-arena",
+      "name": "HttpArena (http-arena.com)",
+      "direction": "systems-web",
+      "tier": "submitted",
+      "status": "submitted",
+      "taut_project": "taut (std.net.http)",
+      "upstream_host": "github",
+      "upstream_repo": "http-arena/HttpArena",
+      "leaderboard_url": "https://http-arena.com/",
+      "pr_url": "https://github.com/http-arena/HttpArena/pull/2175",
+      "pr_repo": "http-arena/HttpArena",
+      "pr_number": 2175,
+      "entry_dir": "entries/http-arena",
+      "pinned_versions": {
+        "taut": "v0.8.0"
+      },
+      "headline_metric": "Http11Probe 170/170 (222/222 0 fail); Docker 16-core gcannon 2.15M baseline / 23.24M req/s pipelined-16 (+9.9% vs Blood v0.0.22)",
+      "submission_method": "GitHub PR with Dockerized framework entry under frameworks/taut/ (Dockerfile, main.taut, meta.json)",
+      "verification_gate": "Upstream CI detect + validate (taut) green; local Http11Probe 100% + gcannon parity",
+      "zero_hack_d84": true,
+      "notes": "PR #2175 OPEN & MERGEABLE; upstream CI detect=SUCCESS and validate (taut)=SUCCESS; awaiting maintainer merge."
+    },
+    {
+      "id": "lean-kernel-arena",
+      "name": "Lean Kernel Arena (arena.lean-lang.org)",
+      "direction": "formal",
+      "tier": "submitted",
+      "status": "submitted",
+      "taut_project": "taut-lean",
+      "upstream_host": "github",
+      "upstream_repo": "leanprover/lean-kernel-arena",
+      "leaderboard_url": "https://arena.lean-lang.org/",
+      "pr_url": "https://github.com/leanprover/lean-kernel-arena/pull/598",
+      "pr_repo": "leanprover/lean-kernel-arena",
+      "pr_number": 598,
+      "entry_dir": "entries/lean-kernel-arena",
+      "pinned_versions": {
+        "taut-lean": "32a0cbb5f23f89060ccd8969bae1d82cc8685e31",
+        "taut": "v0.8.0",
+        "kova": "v1.4.0"
+      },
+      "headline_metric": "56/56 bugs/ rejected (0 false accepts); Export 3.1.0 & 3.2.0; Std 8T 8.41s / 925MB RSS (8.21x vs leanchecker, 3.55x vs con-ron)",
+      "submission_method": "GitHub PR adding 29-line checkers/taut-lean.yaml invoking self-contained scripts/build.sh",
+      "verification_gate": "jsonschema validation + 0 false accepts on bugs/ + upstream Build and Deploy Site CI",
+      "zero_hack_d84": true,
+      "notes": "Addressed @nomeata review by extracting self-contained scripts/build.sh into taut-lean#31 (merged 32a0cbb) and shrinking YAML to 29 lines; awaiting maintainer CI approval."
+    },
+    {
+      "id": "web-frameworks",
+      "name": "Web Frameworks Benchmark (the-benchmarker)",
+      "direction": "systems-web",
+      "tier": "T1",
+      "status": "queued",
+      "taut_project": "taut (std.net.http / taut-web)",
+      "upstream_host": "github",
+      "upstream_repo": "the-benchmarker/web-frameworks",
+      "leaderboard_url": "https://web-frameworks-benchmark.vercel.app/",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "taut": "v0.8.0"
+      },
+      "headline_metric": "Target: top-tier req/s & p99 latency reusing verified Pure-Taut HTTP/1.1 sharded epoll engine (23.24M pipelined-16 local)",
+      "submission_method": "GitHub PR adding taut/<framework> (3 routes: GET /, GET /user/:id, POST /user) + pinned Dockerfile + config.yaml",
+      "verification_gate": "Local Docker verify against the-benchmarker spec + zero unsafe HTTP parser smuggling checks",
+      "zero_hack_d84": true,
+      "notes": "Priority #1 of next wave. Active live replacement following TechEmpower archive (2026-03-24)."
+    },
+    {
+      "id": "wasm-coremark",
+      "name": "Wasm CoreMark & Wasmi Benchmarks",
+      "direction": "subcompilers",
+      "tier": "T1",
+      "status": "queued",
+      "taut_project": "wasmvm",
+      "upstream_host": "github",
+      "upstream_repo": "wasm3/wasm-coremark",
+      "leaderboard_url": "https://wasm3.github.io/wasm-coremark/",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "wasmvm": "pending-release"
+      },
+      "headline_metric": "CoreMark 56,094 iter/s (beats Wasmtime 50,228, Node V8 52,150, Bun JSC 54,634), 2.67 MiB binary, 82,374/82,374 (100%) Wasm 3.0",
+      "submission_method": "GitHub PR to wasm3/wasm-coremark (+ companion PR to wasmi-labs/wasmi-benchmarks) after merging wasmvm typed-ptr/Tier-2 PR & tagging release",
+      "verification_gate": "Bit-exact CoreMark validation + Sightglass parity + zero-leak release binary",
+      "zero_hack_d84": true,
+      "notes": "Priority #2 of next wave. Blocked only on merging wasmvm queued PR and cutting a pinned GitHub Release."
+    },
+    {
+      "id": "related-post-gen",
+      "name": "Related Post Gen Multi-Language Benchmark",
+      "direction": "viral-pl",
+      "tier": "T1",
+      "status": "queued",
+      "taut_project": "taut (std.json + Kova)",
+      "upstream_host": "github",
+      "upstream_repo": "zupat/related_post_gen",
+      "leaderboard_url": "https://github.com/zupat/related_post_gen",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "taut": "v0.8.0",
+        "kova": "v1.4.0"
+      },
+      "headline_metric": "Target: top-tier 5k/20k/60k post JSON + inverted-index Top-5 ranking via verified zero-copy std.json & formal BCE",
+      "submission_method": "GitHub PR adding taut/ implementation + verify/run integration",
+      "verification_gate": "Exact JSON output match on 5k/20k/60k datasets + 0 unsafe{} + formal bounds proof",
+      "zero_hack_d84": true,
+      "notes": "Priority #3 of next wave. Actively maintained real-world workload pitting Rust, Zig, Go, C++, D, Julia, Swift."
+    },
+    {
+      "id": "vericoding",
+      "name": "Vericoding Benchmark (AI Formal Code Synthesis)",
+      "direction": "formal",
+      "tier": "T1-formal",
+      "status": "planned",
+      "taut_project": "taut + taut skill",
+      "upstream_host": "github",
+      "upstream_repo": "Beneficial-AI-Foundation/vericoding",
+      "leaderboard_url": "https://github.com/Beneficial-AI-Foundation/vericoding",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "taut": "v0.8.0"
+      },
+      "headline_metric": "Goal: add Taut language track alongside Dafny/Verus/Lean on 12,504-spec corpus demonstrating high first-shot formal verification pass rate",
+      "submission_method": "GitHub PR adding Taut verifier harness + specification port slice + reproducible evaluation script",
+      "verification_gate": "Zero vacuous specs, non-zero negative control rejection, live taut check --require-full-coverage",
+      "zero_hack_d84": true,
+      "notes": "High-differentiation formal track showcasing Taut as an AI-native verified systems language."
+    },
+    {
+      "id": "sv-comp-2027",
+      "name": "SV-COMP 2027 (International Competition on Software Verification)",
+      "direction": "formal",
+      "tier": "T1-formal",
+      "status": "planned",
+      "taut_project": "carve (verify-c) + taut",
+      "upstream_host": "gitlab",
+      "upstream_repo": "sosy-lab/benchmarking/fm-tools",
+      "leaderboard_url": "https://sv-comp.sosy-lab.org/",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "taut": "v0.8.0"
+      },
+      "headline_metric": "Local official sv-benchmarks evaluator: 2,027 tasks scanned, +254 score, 100.00% precision (0 WrongTrue, 0 WrongFalse)",
+      "submission_method": "GitLab MR to sosy-lab/benchmarking/fm-tools + BenchExec tool-info module + Witness 2.0 YAML exporter + Zenodo DOI archive",
+      "verification_gate": "Witness 2.0 validator acceptance + 0 WrongTrue across ReachSafety/MemSafety/NoOverflows slices",
+      "zero_hack_d84": true,
+      "notes": "Flagship academic/industrial formal verification credential."
+    },
+    {
+      "id": "verifythis",
+      "name": "VerifyThis (ETAPS Program Verification Competition)",
+      "direction": "formal",
+      "tier": "T2-formal",
+      "status": "planned",
+      "taut_project": "taut + taut-lean",
+      "upstream_host": "external",
+      "upstream_repo": "verifythis/verifythis.github.io",
+      "leaderboard_url": "https://verifythis.github.io/",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "taut": "v0.8.0"
+      },
+      "headline_metric": "Local archive: 8/8 VerifyThis loop challenges proved with 0-sorry Lean 4 export (26 VCs)",
+      "submission_method": "Verified Taut solutions archive PR / ETAPS VerifyThis 2027 submission",
+      "verification_gate": "taut check --export-lean4 + live Lean 4.36.0 lake build (0 sorryAx)",
+      "zero_hack_d84": true,
+      "notes": "Showcases algorithmic loop invariants & automated SMT + Lean 4 replay."
+    },
+    {
+      "id": "kostya-benchmarks",
+      "name": "Kostya Benchmarks (Cross-Language Compute)",
+      "direction": "viral-pl",
+      "tier": "T2-viral",
+      "status": "planned",
+      "taut_project": "taut + kova",
+      "upstream_host": "github",
+      "upstream_repo": "kostya/benchmarks",
+      "leaderboard_url": "https://github.com/kostya/benchmarks",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "taut": "v0.8.0",
+        "kova": "v1.4.0"
+      },
+      "headline_metric": "Target: C/Rust-parity throughput across Base64, JSON, Matmul, Brainfuck, Havlak with 0 unsafe{} & formal BCE",
+      "submission_method": "GitHub PR adding idiomatic .taut implementations across benchmark suite",
+      "verification_gate": "Exact checksum/output parity vs reference C/Rust entries under D-84 rules",
+      "zero_hack_d84": true,
+      "notes": "Classic high-visibility multi-language repo (2.9k+ stars, active in late 2026)."
+    },
+    {
+      "id": "bddicken-languages",
+      "name": "Languages Benchmark (bddicken / benjdd.com)",
+      "direction": "viral-pl",
+      "tier": "T2-viral",
+      "status": "planned",
+      "taut_project": "taut + kova",
+      "upstream_host": "github",
+      "upstream_repo": "bddicken/languages",
+      "leaderboard_url": "https://benjdd.com/languages2",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "taut": "v0.8.0",
+        "kova": "v1.4.0"
+      },
+      "headline_metric": "Target: Loops, Fibonacci, Levenshtein parity with C/Zig/Rust + zero bounds-check overhead",
+      "submission_method": "GitHub PR adding taut entries conforming to in-process harness",
+      "verification_gate": "Exact output match on Loops / Fibonacci / Levenshtein harness",
+      "zero_hack_d84": true,
+      "notes": "High social reach across X/HN/Reddit (1.8k+ stars)."
+    },
+    {
+      "id": "pl-benchmarks",
+      "name": "Programming Language Benchmarks (hanabi1224)",
+      "direction": "viral-pl",
+      "tier": "T2-viral",
+      "status": "planned",
+      "taut_project": "taut + kova",
+      "upstream_host": "github",
+      "upstream_repo": "hanabi1224/Programming-Language-Benchmarks",
+      "leaderboard_url": "https://programming-language-benchmarks.vercel.app/",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "taut": "v0.8.0",
+        "kova": "v1.4.0"
+      },
+      "headline_metric": "Modern CI-automated Benchmarks Game successor with memory & runtime charts",
+      "submission_method": "GitHub PR adding taut toolchain container + bench.yaml problem implementations",
+      "verification_gate": "Upstream dotnet validation tool + container build green",
+      "zero_hack_d84": true,
+      "notes": "Clean automated CI pipeline welcoming new languages."
+    },
+    {
+      "id": "pivot-pyperformance",
+      "name": "Python Official pyperformance Suite",
+      "direction": "subcompilers",
+      "tier": "T2-subcompiler",
+      "status": "planned",
+      "taut_project": "pivot",
+      "upstream_host": "github",
+      "upstream_repo": "python/pyperformance",
+      "leaderboard_url": "https://pyperformance.readthedocs.io/",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "pivot": "main"
+      },
+      "headline_metric": "Strict-IEEE-754 verified Python engine (244 zero-sorry Lean 4 theorems) benchmarked against CPython 3.14t / PyPy",
+      "submission_method": "Reproducible pyperformance runner & public report tracked in taut-leaderboards + community share",
+      "verification_gate": "Strict IEEE-754 bit-exact parity + zero-leak live=0 + reproducible pyperformance JSON",
+      "zero_hack_d84": true,
+      "notes": "Canonical Python benchmark standard (active Dec 2026)."
+    },
+    {
+      "id": "gantry-go-sweet",
+      "name": "Go Official Sweet & Benchmark Suite",
+      "direction": "subcompilers",
+      "tier": "T2-subcompiler",
+      "status": "planned",
+      "taut_project": "gantry",
+      "upstream_host": "github",
+      "upstream_repo": "golang/benchmarks",
+      "leaderboard_url": "https://pkg.go.dev/golang.org/x/benchmarks/sweet",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "gantry": "main"
+      },
+      "headline_metric": "Wins 14/19 vs Go 1.27, #1 stripped binary size (36-246 KB), 179/179 stdlib, 2,485/2,509 $GOROOT/test",
+      "submission_method": "Reproducible sweet/benchstat comparison against official Go 1.27 tracked via CI/reports",
+      "verification_gate": "benchstat statistical significance + race/leak-free execution + A-09 5-color gate",
+      "zero_hack_d84": true,
+      "notes": "Covers throughput, binary footprint, and cold/incremental build speed."
+    },
+    {
+      "id": "carve-clang-parity",
+      "name": "Carve C/C++23 vs Clang/GCC Parity Suite",
+      "direction": "subcompilers",
+      "tier": "T2-subcompiler",
+      "status": "planned",
+      "taut_project": "carve",
+      "upstream_host": "github",
+      "upstream_repo": "taut-lang/carve",
+      "leaderboard_url": "https://github.com/taut-lang/carve",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "carve": "main"
+      },
+      "headline_metric": "109/109 upstream LLVM libc++ headers, 288 g++.dg, 312 c-torture -O2, 60/60 CFuzz, 1.53-5.10x faster compile than Clang 21",
+      "submission_method": "Reproducible compile-time + codegen -O2/-O3 scorecard vs Clang 21 / GCC across C17/C++23 workloads",
+      "verification_gate": "Strict IEEE-754 default parity + 0 UB/aliasing miscompiles (c61_a08_a09 controls)",
+      "zero_hack_d84": true,
+      "notes": "Tracks both compile speed and -O2/-O3 runtime parity across ARM64 & x86_64."
+    },
+    {
+      "id": "taut-convex-wasm32",
+      "name": "Convex 10k-Todo Wasm32 Community Benchmark",
+      "direction": "subcompilers",
+      "tier": "T2-subcompiler",
+      "status": "planned",
+      "taut_project": "taut + kova (wasm32)",
+      "upstream_host": "github",
+      "upstream_repo": "taut-lang/taut-arena",
+      "leaderboard_url": "https://github.com/taut-lang/taut-arena/tree/main/benchmarks/convex-todo-wasm",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "taut": "v0.8.0",
+        "kova": "v1.4.0"
+      },
+      "headline_metric": "435/435 PASS, 48 L0 proofs, 3.10 KB .wasm (5.29x < Rust, 1.55x < Blood), #1 build 19.4 ms (34x < Blood)",
+      "submission_method": "Reproducible V8 Wasm32 benchmark harness refreshed after Kova v1.4.0 Wasm32 Relooper/SIMD128",
+      "verification_gate": "435/435 semantic checks + 0 imports + zero-unsafe formal proof",
+      "zero_hack_d84": true,
+      "notes": "Directly compares against zerolang, Rust, Blood, Ultra, Rattle, TypeScript on V8."
+    }
+  ],
+  "archived_exclusions": [
+    {
+      "upstream_repo": "TechEmpower/FrameworkBenchmarks",
+      "archived_date": "2026-03-24",
+      "reason": "Repository officially archived on GitHub; superseded in our queue by http-arena/HttpArena and the-benchmarker/web-frameworks."
+    },
+    {
+      "upstream_repo": "gunnarmorling/1brc",
+      "archived_date": "2025-01-01",
+      "reason": "Challenge officially closed and archived; original rules were Java-only."
+    },
+    {
+      "upstream_repo": "mariomka/regex-benchmark",
+      "archived_date": "2024-04-12",
+      "reason": "Repository archived on GitHub; no longer accepting new language PRs."
+    }
+  ]
+}
