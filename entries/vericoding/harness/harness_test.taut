@@ -30,7 +30,7 @@ fn test_static_cheat_scanner_rejects_all_bypasses() {
 @test
 fn test_manifest_and_all_24_specs_locked_and_cheat_free() {
     let root = "entries/vericoding"
-    let taut_bin = env.Env.get("TAUT_BIN").unwrap_or("taut")
+    let taut_bin = env.Env.get("TAUT_BIN") ?? "taut"
     let h = VcHarness.new(root, taut_bin, "", false)
     let Ok(tasks) = h.load_tasks() else {
         assert false
@@ -58,7 +58,7 @@ fn test_manifest_and_all_24_specs_locked_and_cheat_free() {
 @test
 fn test_live_golden_verification_and_anti_cheat_controls() {
     let root = "entries/vericoding"
-    let taut_bin = env.Env.get("TAUT_BIN").unwrap_or("taut")
+    let taut_bin = env.Env.get("TAUT_BIN") ?? "taut"
     let h = VcHarness.new(root, taut_bin, "", false)
     let Ok(tasks) = h.load_tasks() else {
         assert false

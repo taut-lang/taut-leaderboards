@@ -169,8 +169,8 @@ pub pure fn build_spec_from_solution(sol_src Text) Result[Text, Text] {
 
 /// Scans editable `<vc-helpers>` and `<vc-code>` sections for forbidden verification bypasses.
 pub pure fn scan_vc_cheats(src Text) List[Text] {
-    let editable_a = extract_vc_section(src, "vc-helpers").unwrap_or("")
-    let editable_b = extract_vc_section(src, "vc-code").unwrap_or("")
+    let editable_a = extract_vc_section(src, "vc-helpers") ?? ""
+    let editable_b = extract_vc_section(src, "vc-code") ?? ""
     let editable = editable_a ++ "\n" ++ editable_b
     let patterns = [
         "assume(",
@@ -220,7 +220,7 @@ pure fn median_int(xs List[Int]) Int {
 }
 
 pure fn json_obj_int(obj json.JsonValue, key Text) Int {
-    obj.get_int(key).unwrap_or(0)
+    obj.get_int(key) ?? 0
 }
 
 pure fn join_text(parts List[Text], sep Text) Text {
@@ -295,13 +295,13 @@ impl VcTask {
                 var i = 0
                 while i < items.len() {
                     let item = items[i]
-                    let id = item.get_str("id").unwrap_or("")
-                    let title = item.get_str("title").unwrap_or("")
-                    let source_family = item.get_str("source_family").unwrap_or("")
-                    let upstream_ref = item.get_str("upstream_ref").unwrap_or("")
-                    let category = item.get_str("category").unwrap_or("")
-                    let spec_path = item.get_str("spec_path").unwrap_or("")
-                    let solution_path = item.get_str("solution_path").unwrap_or("")
+                    let id = item.get_str("id") ?? ""
+                    let title = item.get_str("title") ?? ""
+                    let source_family = item.get_str("source_family") ?? ""
+                    let upstream_ref = item.get_str("upstream_ref") ?? ""
+                    let category = item.get_str("category") ?? ""
+                    let spec_path = item.get_str("spec_path") ?? ""
+                    let solution_path = item.get_str("solution_path") ?? ""
                     if id.is_empty() || spec_path.is_empty() || solution_path.is_empty() {
                         return Err(f"manifest task[{i}] missing required id/spec_path/solution_path")
                     }

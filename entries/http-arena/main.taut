@@ -1,9 +1,9 @@
-import std.encoding.json as json
-import std.net.http as http
-import std.os.env as env
-import std.os.fs as fs
-import std.text as text
-import std.time as time
+import std.encoding.json
+import std.net.http
+import std.os.env
+import std.os.fs
+import std.text
+import std.time
 
 pure fn parse_int_span(b Bytes, start Int, stop Int) Option[Int] {
     let n = b.len()
@@ -88,14 +88,14 @@ pure fn query_param_int(b Bytes, qoff Int, qlen Int, key_byte Int) Int {
 pure fn reorder_json(v json.JsonValue, k Int) json.JsonValue {
     match v {
         json.JArr(items) => {
-            let n = len(items)
+            let n = items.len()
             if n == 0 {
                 return json.JArr([])
             }
             var transformed List[json.JsonValue] = []
             var i = 0
             while i < n {
-                transformed = push(transformed, reorder_json(items[i], k))
+                transformed.push(reorder_json(items[i], k))
                 i += 1
             }
             if n < 2 {
@@ -109,18 +109,18 @@ pure fn reorder_json(v json.JsonValue, k Int) json.JsonValue {
             while j < n {
                 let rev_idx = (j + n - r) % n
                 let src_idx = n - 1 - rev_idx
-                out = push(out, transformed[src_idx])
+                out.push(transformed[src_idx])
                 j += 1
             }
             json.JArr(out)
         }
         json.JObj(entries) => {
-            let n = len(entries)
+            let n = entries.len()
             var out List[json.JsonEntry] = []
             var i = 0
             while i < n {
                 let e = entries[i]
-                out = push(out, json.JsonEntry.new(e.entry_key(), reorder_json(e.entry_val(), k)))
+                out.push(json.JsonEntry.new(e.entry_key(), reorder_json(e.entry_val(), k)))
                 i += 1
             }
             json.JObj(out)

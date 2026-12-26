@@ -8,8 +8,8 @@ import std.os.io
 pub fn main() Int {
     let argv = args.program_args()
     var root_dir = "entries/vericoding"
-    var taut_bin = env.Env.get("TAUT_BIN").unwrap_or("taut")
-    var tautc_bin = env.Env.get("TAUTC_BIN").unwrap_or("")
+    var taut_bin = env.Env.get("TAUT_BIN") ?? "taut"
+    var tautc_bin = env.Env.get("TAUTC_BIN") ?? ""
     var check_tautc = false
     var run_anti_cheat = true
     var do_sync_specs = false
