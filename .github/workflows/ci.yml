@@ -50,21 +50,27 @@ jobs:
           echo "TAUT_STD_DIR=/tmp/taut-toolchain/taut/share/taut/std" >> "$GITHUB_ENV"
           echo "KOVA_BIN=/tmp/taut-toolchain/kova/bin/kova" >> "$GITHUB_ENV"
 
-      - name: Verify Zero Python Scripts & Zero Unsafe Policy
+      - name: Verify Zero Python Tooling, Zero Checked-in .wasm & Zero Unsafe Policy
         run: |
           set -euo pipefail
-          PY_COUNT=$(git ls-files '*.py' | wc -l | tr -d ' ')
-          if [ "$PY_COUNT" != "0" ]; then
-            echo "FAIL: expected 0 tracked .py files (100% Pure Taut), found $PY_COUNT" >&2
-            git ls-files '*.py' >&2
+          BAD_PY=$(git ls-files '*.py' ':!entries/pivot-benchmarks/benchmarks/*.py' | wc -l | tr -d ' ')
+          if [ "$BAD_PY" != "0" ]; then
+            echo "FAIL: expected 0 tracked .py tooling/script files outside entries/pivot-benchmarks/benchmarks/, found $BAD_PY" >&2
+            git ls-files '*.py' ':!entries/pivot-benchmarks/benchmarks/*.py' >&2
+            exit 1
+          fi
+          WASM_COUNT=$(git ls-files '*.wasm' | wc -l | tr -d ' ')
+          if [ "$WASM_COUNT" != "0" ]; then
+            echo "FAIL: expected 0 checked-in .wasm binaries (commit .wat sources instead), found $WASM_COUNT" >&2
+            git ls-files '*.wasm' >&2
             exit 1
           fi
           if grep -rn --include='*.taut' -E '^[[:space:]]*([^/]|/[^/])*\bunsafe[[:space:]]*\{' tools/ entries/bddicken-languages/ entries/pl-benchmarks/ entries/kostya-benchmarks/ >/dev/null 2>&1; then
-            echo "FAIL: forbidden unsafe{} block found in tools or Wave-3 entries" >&2
+            echo "FAIL: forbidden unsafe{} block found in tools or Pure-Taut entries" >&2
             grep -rn --include='*.taut' -E '^[[:space:]]*([^/]|/[^/])*\bunsafe[[:space:]]*\{' tools/ entries/bddicken-languages/ entries/pl-benchmarks/ entries/kostya-benchmarks/ >&2
             exit 1
           fi
-          echo "PASS: 0 tracked .py files, 0 unsafe{} blocks"
+          echo "PASS: 0 tracked .py tooling scripts, 0 checked-in .wasm binaries, 0 unsafe{} blocks"
 
       - name: Format, formally verify, test & build Pure-Taut CLI
         run: |

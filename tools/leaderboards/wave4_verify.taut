@@ -1,0 +1,255 @@
+// tools/leaderboards/wave4_verify.taut — Pure-Taut Verifier for Wave-4 Sub-Compiler Packs (Zero Python)
+
+import std.encoding.json
+import std.os.fs
+import std.text
+
+pub record Wave4PackSpec {
+    pub pack_id      Text
+    pub pack_dir     Text
+    pub subcompiler  Text
+    pub min_programs Int
+}
+
+pub record Wave4PackVerifier {
+    pub root_dir Text
+    pub errors   List[Text]
+}
+
+pure fn required_wave4_packs() List[Wave4PackSpec] {
+    [
+        Wave4PackSpec {
+            pack_id = "carve-benchmarks"
+            pack_dir = "entries/carve-benchmarks"
+            subcompiler = "carve"
+            min_programs = 4
+        },
+        Wave4PackSpec {
+            pack_id = "gantry-benchmarks"
+            pack_dir = "entries/gantry-benchmarks"
+            subcompiler = "gantry"
+            min_programs = 5
+        },
+        Wave4PackSpec {
+            pack_id = "pivot-benchmarks"
+            pack_dir = "entries/pivot-benchmarks"
+            subcompiler = "pivot"
+            min_programs = 6
+        },
+        Wave4PackSpec {
+            pack_id = "wasmi-benchmarks"
+            pack_dir = "entries/wasmi-benchmarks"
+            subcompiler = "wasmvm"
+            min_programs = 9
+        },
+    ]
+}
+
+/// Pure policy check: Python `.py` files are forbidden everywhere in `taut-leaderboards`
+/// EXCEPT pure target-language benchmark inputs strictly under `entries/pivot-benchmarks/benchmarks/`.
+pub pure fn is_allowed_python_input_path(rel_path Text) Bool {
+    if !rel_path.ends_with(".py") {
+        return true
+    }
+    rel_path.starts_with("entries/pivot-benchmarks/benchmarks/")
+}
+
+/// Pure manifest schema & D-84 validator for any Wave-4 sub-compiler `manifest.json`.
+pub pure fn parse_wave4_manifest_sources(
+    raw Text,
+    expected_pack_id Text,
+    expected_subcompiler Text,
+    min_programs Int
+) Result[List[Text], Text] {
+    let root = match json.JsonValue.parse(raw) {
+        Ok(v) => v
+        Err(e) => {
+            return Err(f"manifest JSON parse error at byte {e.pos}: {e.message}")
+        }
+    }
+    let Some(sv) = root.get_int("schema_version") else {
+        return Err("manifest missing integer 'schema_version'")
+    }
+    if sv != 1 {
+        return Err(f"manifest unsupported schema_version: {sv}")
+    }
+    let Some(pack_id) = root.get_str("pack_id") else {
+        return Err("manifest missing string 'pack_id'")
+    }
+    if pack_id != expected_pack_id {
+        return Err(f"manifest pack_id mismatch: expected '{expected_pack_id}', got '{pack_id}'")
+    }
+    let Some(subc) = root.get_str("subcompiler") else {
+        return Err("manifest missing string 'subcompiler'")
+    }
+    if subc != expected_subcompiler {
+        return Err(f"manifest subcompiler mismatch: expected '{expected_subcompiler}', got '{subc}'")
+    }
+    let Some(d84) = root.get_bool("zero_hack_d84") else {
+        return Err("manifest missing bool 'zero_hack_d84'")
+    }
+    if !d84 {
+        return Err("manifest zero_hack_d84 must be true (D-84 compliance)")
+    }
+    let Some(wl_val) = root.get("workloads") else {
+        return Err("manifest missing 'workloads' array")
+    }
+    var sources List[Text] = []
+    match wl_val {
+        json.JsonValue.JArr(items) => {
+            if items.len() < min_programs {
+                return Err(f"manifest workloads count {items.len()} < required minimum {min_programs}")
+            }
+            var i = 0
+            while i < items.len() {
+                let Some(wid) = items[i].get_str("id") else {
+                    return Err(f"workloads[{i}] missing string 'id'")
+                }
+                if wid.is_empty() {
+                    return Err(f"workloads[{i}] has empty 'id'")
+                }
+                let Some(src) = items[i].get_str("source") else {
+                    return Err(f"workloads[{i}] ('{wid}') missing string 'source'")
+                }
+                if src.is_empty() || src.contains("..") {
+                    return Err(f"workloads[{i}] ('{wid}') has invalid source path '{src}'")
+                }
+                sources.push(src)
+                i += 1
+            }
+        }
+        json.JsonValue.JNull | json.JsonValue.JBool(_) | json.JsonValue.JInt(_) | json.JsonValue.JFloat(_)
+            | json.JsonValue.JStr(_) | json.JsonValue.JObj(_) => {
+            return Err("manifest 'workloads' must be an array")
+        }
+    }
+    Ok(sources)
+}
+
+pure fn reg_has_entry_dir(reg Registry, target_dir Text) Bool {
+    var i = 0
+    while i < reg.boards.len() {
+        let ed = reg.boards[i].entry_dir
+        if ed == target_dir || ed.starts_with(f"{target_dir}/") {
+            return true
+        }
+        i += 1
+    }
+    false
+}
+
+impl Wave4PackVerifier {
+    pub pure fn new(root_dir Text) Wave4PackVerifier {
+        Wave4PackVerifier { root_dir = root_dir, errors = [] }
+    }
+
+    pure fn fail(inout self, msg Text) {
+        self.errors.push(msg)
+    }
+
+    fn require_nonempty_file(inout self, rel_path Text) Text {
+        let full = f"{self.root_dir}/{rel_path}"
+        if !fs.is_file(full) {
+            self.fail(f"wave4 missing required file: {rel_path}")
+            return ""
+        }
+        match fs.read(full) {
+            Ok(s) => {
+                if s.trim().is_empty() {
+                    self.fail(f"wave4 empty file: {rel_path}")
+                }
+                s
+            }
+            Err(e) => {
+                self.fail(f"wave4 unreadable file {rel_path}: {e.message()}")
+                ""
+            }
+        }
+    }
+
+    fn verify_pack(inout self, spec Wave4PackSpec, reg Registry) {
+        let dir = spec.pack_dir
+        let abs = f"{self.root_dir}/{dir}"
+        if !fs.is_dir(abs) {
+            self.fail(f"wave4 missing required pack directory: {dir}")
+            return
+        }
+        if !reg_has_entry_dir(reg, dir) {
+            self.fail(f"wave4 pack '{dir}' is not registered in registry/boards.json")
+        }
+
+        let readme = self.require_nonempty_file(f"{dir}/README.md")
+        let results = self.require_nonempty_file(f"{dir}/RESULTS.md")
+        let dockerfile = self.require_nonempty_file(f"{dir}/Dockerfile")
+        let manifest_raw = self.require_nonempty_file(f"{dir}/manifest.json")
+
+        if !readme.is_empty() && !readme.contains("RESULTS.md") {
+            self.fail(f"{dir}/README.md must link to RESULTS.md")
+        }
+        if !results.is_empty() && !results.contains("Apple M4 Max") {
+            self.fail(f"{dir}/RESULTS.md must report live host hardware measurements")
+        }
+        if !dockerfile.is_empty() && !dockerfile.contains("FROM ") {
+            self.fail(f"{dir}/Dockerfile missing FROM instruction")
+        }
+
+        let sources = match parse_wave4_manifest_sources(
+            manifest_raw,
+            spec.pack_id,
+            spec.subcompiler,
+            spec.min_programs
+        ) {
+            Ok(xs) => xs
+            Err(msg) => {
+                self.fail(f"{dir}/manifest.json: {msg}")
+                []
+            }
+        }
+
+        var i = 0
+        while i < sources.len() {
+            let src_rel = f"{dir}/{sources[i]}"
+            let src_txt = self.require_nonempty_file(src_rel)
+            if spec.subcompiler == "wasmvm" && !src_txt.is_empty() && !src_txt.contains("(module") {
+                self.fail(f"{src_rel}: WAT module must contain '(module'")
+            }
+            i += 1
+        }
+
+        // Pack-specific contract checks
+        if spec.subcompiler == "carve" {
+            let fm_yaml = self.require_nonempty_file(f"{dir}/svcomp_readiness/carve-fm-tools.yaml")
+            if !fm_yaml.is_empty() && !fm_yaml.contains("--verify-c") {
+                self.fail(f"{dir}/svcomp_readiness/carve-fm-tools.yaml must declare --verify-c")
+            }
+            discard self.require_nonempty_file(f"{dir}/svcomp_readiness/reach_and_overflow.c")
+            discard self.require_nonempty_file(f"{dir}/svcomp_readiness/cxx26_contracts.cpp")
+        } else if spec.subcompiler == "gantry" {
+            let sweet_raw = self.require_nonempty_file(f"{dir}/sweet_readiness.json")
+            if !sweet_raw.is_empty() {
+                match json.JsonValue.parse(sweet_raw) {
+                    Ok(v) => {
+                        if (v.get_int("schema_version") ?? 0) != 1 {
+                            self.fail(f"{dir}/sweet_readiness.json must have schema_version=1")
+                        }
+                    }
+                    Err(e) => self.fail(f"{dir}/sweet_readiness.json parse error: {e.message}")
+                }
+            }
+            let meta_raw = self.require_nonempty_file(f"{dir}/http_arena/meta.json")
+            if !meta_raw.is_empty() && json.JsonValue.parse(meta_raw).is_err() {
+                self.fail(f"{dir}/http_arena/meta.json is not valid JSON")
+            }
+        }
+    }
+
+    pub fn verify_all(inout self, reg Registry) Bool {
+        let packs = required_wave4_packs()
+        var i = 0
+        while i < packs.len() {
+            self.verify_pack(packs[i], reg)
+            i += 1
+        }
+        self.errors.len() == 0
+    }
+}

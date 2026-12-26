@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "suite": "golang/benchmarks (Go Sweet)",
+  "upstream_repo": "golang/benchmarks",
+  "upstream_url": "https://pkg.go.dev/golang.org/x/benchmarks/sweet",
+  "subcompiler": "gantry",
+  "pinned_gantry_commit": "18154df",
+  "go_target_versions": [
+    "1.24",
+    "1.25",
+    "1.26",
+    "1.27"
+  ],
+  "conformance_baseline": {
+    "std_compat_gate": "70/70 (100%)",
+    "llgo2_std_packages": "143/179 (79.9%)",
+    "goroot_test_full_tree": "2485/2509 (99.04%)",
+    "formal_proofs": "28844 Taut proofs + 2175 runtime proofs + 90 Lean 4 theorems (0 sorry)"
+  },
+  "sweet_workload_readiness": [
+    {
+      "name": "gopher-lua",
+      "category": "interpreter-compute",
+      "status": "candidate-next",
+      "blocking_gap": "Requires multi-module GOPATH/vendor resolution + benchstat driver wiring"
+    },
+    {
+      "name": "go-build",
+      "category": "compiler-frontend",
+      "status": "partially-ready",
+      "blocking_gap": "Untouched cmd/compile/internal/{syntax,types2} already runs natively; full cmd/compile driver pending"
+    },
+    {
+      "name": "biogo-igor",
+      "category": "bioinformatics-compute",
+      "status": "candidate-next",
+      "blocking_gap": "Pending external module fetch harness inside pinned release container"
+    },
+    {
+      "name": "tile38",
+      "category": "network-geospatial",
+      "status": "planned",
+      "blocking_gap": "Requires full net/http + third-party dependency graph audit"
+    },
+    {
+      "name": "esbuild",
+      "category": "concurrent-bundler",
+      "status": "planned",
+      "blocking_gap": "Requires os/exec + high-fanout goroutine profiling against sweet runner"
+    }
+  ],
+  "local_cross_leaderboard_pack": [
+    "related_post_gen/main.go",
+    "kostya/base64/main.go",
+    "kostya/matmul/main.go",
+    "kostya/brainfuck/main.go",
+    "http_arena/main.go"
+  ]
+}

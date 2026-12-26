@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "pack_id": "gantry-benchmarks",
+  "subcompiler": "gantry",
+  "language": "Go 1.24-1.28",
+  "pinned_commit": "18154df",
+  "baseline": "go1.27.4 darwin/arm64",
+  "zero_hack_d84": true,
+  "workloads": [
+    {
+      "id": "related_post_gen",
+      "upstream_repo": "zupat/related_post_gen",
+      "source": "related_post_gen/main.go",
+      "parity": "byte-exact vs go1.27.4 (5k/20k/60k) + verify.py PASS",
+      "gantry_5k_proc_ms": 22.68,
+      "go_5k_proc_ms": 20.55,
+      "gantry_bin_bytes": 1285000,
+      "go_bin_bytes": 3836450
+    },
+    {
+      "id": "kostya_base64",
+      "upstream_repo": "kostya/benchmarks",
+      "source": "kostya/base64/main.go",
+      "expected_checksum": "1431666688/1073741824",
+      "gantry_wall_ms": 1207.4,
+      "go_wall_ms": 961.1,
+      "gantry_bin_bytes": 627488,
+      "go_bin_bytes": 2483026
+    },
+    {
+      "id": "kostya_matmul",
+      "upstream_repo": "kostya/benchmarks",
+      "source": "kostya/matmul/main.go",
+      "expected_checksum": "-287.000333",
+      "gantry_wall_ms": 14823.2,
+      "go_wall_ms": 3492.2,
+      "gantry_bin_bytes": 356912,
+      "go_bin_bytes": 2447250
+    },
+    {
+      "id": "kostya_brainfuck",
+      "upstream_repo": "kostya/benchmarks",
+      "source": "kostya/brainfuck/main.go",
+      "expected_checksum": "Output checksum: 23280",
+      "gantry_wall_ms": 1124.0,
+      "go_wall_ms": 861.6,
+      "gantry_bin_bytes": 356880,
+      "go_bin_bytes": 2482626
+    },
+    {
+      "id": "http_arena",
+      "upstream_repo": "http-arena/HttpArena",
+      "source": "http_arena/main.go",
+      "expected_checksum": "HTTP_ARENA_GANTRY_SELFTEST_OK",
+      "live_loopback_verified": true,
+      "gantry_rss_mib": 5.75,
+      "go_rss_mib": 10.38
+    }
+  ],
+  "sweet_readiness_file": "sweet_readiness.json"
+}

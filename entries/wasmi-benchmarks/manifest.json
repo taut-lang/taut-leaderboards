@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "pack_id": "wasmi-benchmarks",
+  "subcompiler": "wasmvm",
+  "language": "WebAssembly 3.0 (WAT)",
+  "upstream_repo": "wasmi-labs/wasmi-benchmarks",
+  "pinned_commit": "60bf430",
+  "baselines": [
+    "wasmtime 48.0.1",
+    "Bun 1.2.21",
+    "Node.js v24.10.0",
+    "Deno 2.9.6"
+  ],
+  "zero_hack_d84": true,
+  "workloads": [
+    {
+      "id": "counter-local",
+      "source": "wat/counter-local.wat",
+      "upstream": true,
+      "arg": "1000000",
+      "arg_type": "i32",
+      "expected_u32": 0,
+      "wasmvm_t2_ms": 0.257,
+      "wasmvm_t1_cold_ms": 6.57,
+      "wasmtime_cold_ms": 8.45
+    },
+    {
+      "id": "counter-param",
+      "source": "wat/counter-param.wat",
+      "upstream": true,
+      "arg": "1000000",
+      "arg_type": "i32",
+      "expected_u32": 0,
+      "wasmvm_t2_ms": 0.288,
+      "wasmvm_t1_cold_ms": 5.86,
+      "wasmtime_cold_ms": 9.42
+    },
+    {
+      "id": "counter-global",
+      "source": "wat/counter-global.wat",
+      "upstream": true,
+      "arg": "500000",
+      "arg_type": "i32",
+      "expected_u32": 0,
+      "wasmvm_t2_ms": 0.152,
+      "wasmvm_t1_cold_ms": 7.32,
+      "wasmtime_cold_ms": 10.54
+    },
+    {
+      "id": "fibonacci-rec",
+      "source": "wat/fibonacci-rec.wat",
+      "upstream": true,
+      "arg": "30",
+      "arg_type": "i64",
+      "expected_u32": 832040,
+      "wasmvm_t2_ms": 1.979,
+      "wasmvm_t1_cold_ms": 10.2,
+      "wasmtime_cold_ms": 11.02
+    },
+    {
+      "id": "fibonacci-iter",
+      "source": "wat/fibonacci-iter.wat",
+      "upstream": true,
+      "arg": "2000000",
+      "arg_type": "i64",
+      "expected_u32": 120918725,
+      "wasmvm_t2_ms": 0.577,
+      "wasmvm_t1_cold_ms": 5.75,
+      "wasmtime_cold_ms": 10.21
+    },
+    {
+      "id": "fibonacci-tail",
+      "source": "wat/fibonacci-tail.wat",
+      "upstream": true,
+      "arg": "2000000",
+      "arg_type": "i64",
+      "expected_u32": 120918725,
+      "wasmvm_t2_ms": 0.552,
+      "wasmvm_t1_cold_ms": 10.5,
+      "wasmtime_cold_ms": 11.42
+    },
+    {
+      "id": "bulk-ops",
+      "source": "wat/bulk-ops.wat",
+      "upstream": true,
+      "arg": "5000",
+      "arg_type": "i64",
+      "expected_u32": 0,
+      "wasmvm_t2_ms": 0.495,
+      "wasmvm_t1_cold_ms": 6.67,
+      "wasmtime_cold_ms": 9.41
+    },
+    {
+      "id": "sieve-primes",
+      "source": "wat/sieve-primes.wat",
+      "upstream": false,
+      "arg": "500000",
+      "arg_type": "i32",
+      "expected_u32": 41538,
+      "wasmvm_t2_ms": 0.518,
+      "wasmvm_t1_cold_ms": 8.23,
+      "wasmtime_cold_ms": 12.02
+    },
+    {
+      "id": "matmul-f64",
+      "source": "wat/matmul-f64.wat",
+      "upstream": false,
+      "arg": "96",
+      "arg_type": "i32",
+      "expected_u32": 42468010,
+      "wasmvm_t2_ms": 0.587,
+      "wasmvm_t1_cold_ms": 7.57,
+      "wasmtime_cold_ms": 9.17
+    }
+  ]
+}

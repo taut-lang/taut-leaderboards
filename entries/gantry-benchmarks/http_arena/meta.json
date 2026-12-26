@@ -1,0 +1,11 @@
+{
+  "display_name": "Go (Gantry)",
+  "language": "Go",
+  "compiler": "gantry (Pure Taut + Kova, zero Go toolchain, zero LLVM)",
+  "type": "production",
+  "engine": "net/http (untouched GOROOT stdlib)",
+  "target_leaderboard": "http-arena/HttpArena",
+  "readiness_status": "build-and-selftest-verified",
+  "pinned_gantry_commit": "18154df",
+  "notes": "Standard Go net/http server compiled natively via Gantry; awaiting pinned multi-platform Gantry GitHub Release to open upstream HttpArena PR."
+}

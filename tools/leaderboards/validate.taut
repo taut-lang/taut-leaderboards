@@ -224,12 +224,18 @@ impl Validator {
             e += 1
         }
 
-        // Public/private firewall scan across every tracked text file in repository
+        // Public/private firewall, zero-.wasm, and Python-input-isolation scan across tracked files
         var all_files List[Text] = []
         self.collect_files_rec("", all_files)
         var f = 0
         while f < all_files.len() {
             let rel = all_files[f]
+            if rel.ends_with(".wasm") {
+                self.fail(f"checked-in .wasm binary is forbidden (commit .wat source instead): {rel}")
+            }
+            if !is_allowed_python_input_path(rel) {
+                self.fail(f"Python file forbidden outside Pivot target-language benchmark inputs: {rel}")
+            }
             if !rel.match("monitor_report.json" | "drift_report.json" | "drift_report.md") {
                 match fs.read(f"{self.root_dir}/{rel}") {
                     Ok(content) => match scan_firewall_text(rel, content) {
@@ -244,6 +250,16 @@ impl Validator {
                 }
             }
             f += 1
+        }
+
+        // Verify all 4 Wave-4 sub-compiler leaderboard packs (carve, gantry, pivot, wasmvm)
+        var w4 = Wave4PackVerifier.new(self.root_dir)
+        if !w4.verify_all(reg) {
+            var wi = 0
+            while wi < w4.errors.len() {
+                self.fail(w4.errors[wi])
+                wi += 1
+            }
         }
 
         if self.errors.len() > 0 {

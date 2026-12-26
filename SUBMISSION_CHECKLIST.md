@@ -1,6 +1,6 @@
-# Upstream Submission Readiness Checklist (Waves 1–3)
+# Upstream Submission Readiness Checklist (Waves 1–4)
 
-> Audited read-only against live upstream `HEAD` commits on **2026-12-26**. Zero external PRs are opened automatically by CI; each pack below is verified ready for one-shot upstream PR submission once authorized.
+> Audited read-only against live upstream `HEAD` commits on **2026-12-26**. Zero external PRs are opened automatically by CI; each pack below is verified ready for one-shot upstream PR submission once authorized (or release-pinned where noted).
 
 ---
 
@@ -80,3 +80,16 @@
 | **`bddicken/languages`** | `main@48fce55` (`archived=false`) | `entries/bddicken-languages/` | READY (`loops`, `fibonacci`, `levenshtein`, `hello-world` — 4/4 `check-output.sh` PASS on Kova & LLVM `-O3`, `0 unsafe{}`) |
 | **`hanabi1224/Programming-Language-Benchmarks`** | `main@ad18b20` (`archived=false`) | `entries/pl-benchmarks/` | READY (`spectral-norm`, `nbody`, `binarytrees`, `mandelbrot` — 10/10 byte-exact `_out` diffs PASS on Kova & LLVM `-O3`, `0 unsafe{}`) |
 | **`kostya/benchmarks`** | `master@83852b2` (`archived=false`) | `entries/kostya-benchmarks/` | READY (`base64`, `matmul`, `brainfuck`, `json` — 4/4 exact upstream parity & checksums PASS on Kova & LLVM `-O3`, `0 unsafe{}`) |
+
+---
+
+## Wave-4 Sub-Compiler & Runtime Packs (`carve`, `gantry`, `pivot`, `wasmvm`)
+
+All four Wave-4 packs below were built fresh from their current `main` HEADs, measured sequentially on the same Apple M4 Max host under `D-84` Zero-Benchmark-Hack rules, and verified end-to-end for bit-exact output parity against host baselines (`Clang 22.1.8`, `Go 1.27.4`, `CPython 3.14.8 / 3.14.7t`, `Wasmtime 48.0.1`, `Bun 1.2.21`, `Node.js v24.10.0`, `Deno 2.9.6`). All four packs share one upstream submission prerequisite: **cutting pinned multi-platform GitHub Releases** for `taut-lang/{carve,gantry,pivot,wasmvm}` (auto-monitored via `drift-check` `PIN_RELEASE_AVAILABLE`).
+
+| Sub-Compiler Pack | Upstream Targets | Measured Commit & Parity | Release & Engineering Gates Before Upstream PR |
+|---|---|---|---|
+| **`entries/carve-benchmarks/`** (`carve` C++23 + `--verify-c`) | `zupat/related_post_gen`, `kostya/benchmarks`, `sosy-lab/benchmarking/fm-tools` (SV-COMP 2027) | `carve@8553779` (`11,159` proofs): **4/4 bit-exact vs Clang 22.1.8** (`bf` **1.12s beats Clang 1.14s**; `matmul` 2.32s; `base64` 866ms; `related_post_gen` 5k/20k/60k `verify.py` PASS); `--verify-c` C17 4 PROVED / 1 UB REFUTED & C++26 1 PROVED / 1 REFUTED | 1) Tag multi-platform `taut-lang/carve` release + Zenodo archive for SV-COMP; 2) Fix 3 honestly logged LLVM 23 `libc++` lowering gaps (`std::array` copy-assign MIR check, `std::string::__move_assign` KBC callee, `std::vector<Post>` non-trivial realloc) + add `-stdlib=libc++` PCH/DCE. |
+| **`entries/gantry-benchmarks/`** (`gantry` Go 1.24–1.28) | `zupat/related_post_gen`, `kostya/benchmarks`, `http-arena/HttpArena`, `golang/benchmarks` (Sweet) | `gantry@18154df` (`28,844` proofs): **5/5 byte-exact vs Go 1.27.4** (`related_post_gen` 5k/20k/60k `byte_eq=True` + `verify.py` PASS, compute **22.68ms = 1.10x Go**; `base64` 1.21s; `bf` 1.12s; `http_arena` live TCP PASS; **3.0x–7.0x smaller binaries** on 4/5 & **1.2x–2.0x lower RSS** on 4/5) | 1) Tag multi-platform `taut-lang/gantry` release; 2) Address 3 honestly logged perf gaps before `HttpArena` / `related_post_gen` PRs: buffered `encoding/json.NewEncoder` (wall-time gap at 60k), subslice BCE in `matmul(1500)`, and `net/http` whole-program binary/compile-RSS pruning. |
+| **`entries/pivot-benchmarks/`** (`pivot` Python 3.14t) | `python/pyperformance`, `zupat/related_post_gen` | `pivot@bb77077` (`11,427` proofs): **8/8 exact parity vs CPython 3.14.8 & 3.14.7t** (`verify.py` PASS on 5k); 0-annotation Kova Tier-2 JIT **`437.0x`** on `matmul_256` (`1.49ms`) & **`84.4x`** on `nbody_loop` (`1.94ms`); **2.3x–3.0x lower RSS** on 4/5 `pyperformance` | 1) Tag multi-platform `taut-lang/pivot` release; 2) Expand Tier-2 JIT eligibility to unmodified `pyperformance` idioms (`UNPACK_SEQUENCE`, `enumerate`/`zip`, slice-step assignment, `__slots__` method inlining, polymorphic `Task` dispatch, `defaultdict`) to eliminate VM fallback (`0.01x–0.09x`) before public `pyperformance` / `related_post_gen` submission. |
+| **`entries/wasmi-benchmarks/`** (`wasmvm` Wasm 3.0) | `wasmi-labs/wasmi-benchmarks` | `wasmvm@60bf430` (`18,717` proofs): **9/9 exact parity across 6 runtimes** (7 official `wasmi-benchmarks` WAT + 2 compute WAT); **9/9 cold CLI sweep vs Wasmtime 48.0.1** (**1.08x–1.78x faster**, **3.7x–4.2x less RSS**, **21x smaller bin**); **#1 warm** on `fibonacci-tail` (**0.552ms**, **14.7x < Bun**), `counter-local` (`0.257ms`), `bulk-ops` (`0.495ms`), `sieve-primes` (`0.518ms`), `fibonacci-iter` (`0.552ms`) | 1) Tag multi-platform `taut-lang/wasmvm` release publishing both CLI binary and `@ffi.export` static library (`libwasmvm.a`) for Rust Criterion integration in `wasmi-labs/wasmi-benchmarks`; 2) Tune Tier-2 FP64 inner-loop scheduling on `matmul-f64`. |

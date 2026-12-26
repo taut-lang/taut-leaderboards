@@ -375,3 +375,49 @@ fn test_drift_snapshot_fail_closed_negative_controls() {
     let bad_num = """{"schema_version": 1, "generated_at": "2026-12-26", "releases": [], "pull_requests": [{"pr_repo": "a/b", "pr_number": 0, "state": "open", "merged": false, "failed_checks": 0}]}"""
     assert DriftSnapshot.parse(bad_num).is_err()
 }
+
+@test
+fn test_wave4_subcompiler_packs_and_negative_controls() {
+    let Ok(raw) = fs.read("registry/boards.json") else {
+        assert false
+        return
+    }
+    let Ok(reg) = Registry.parse(raw) else {
+        assert false
+        return
+    }
+    var w4 = Wave4PackVerifier.new(".")
+    assert w4.verify_all(reg)
+    assert w4.errors.len() == 0
+
+    // Positive & negative checks for Python benchmark input path isolation
+    assert is_allowed_python_input_path("entries/pivot-benchmarks/benchmarks/nbody.py")
+    assert is_allowed_python_input_path("tools/leaderboards/main.taut")
+    assert !is_allowed_python_input_path("tools/helper.py")
+    assert !is_allowed_python_input_path("entries/carve-benchmarks/run.py")
+    assert !is_allowed_python_input_path("scripts/bench.py")
+
+    // Negative controls for Wave-4 manifest schema & D-84 enforcement
+    let bad_d84 = """{"schema_version": 1, "pack_id": "carve-benchmarks", "subcompiler": "carve", "zero_hack_d84": false, "workloads": [{"id": "a", "source": "a.cpp"}]}"""
+    match parse_wave4_manifest_sources(bad_d84, "carve-benchmarks", "carve", 1) {
+        Ok(_) => {
+            assert false
+        }
+        Err(e) => {
+            assert e.contains("D-84")
+        }
+    }
+
+    let bad_min = """{"schema_version": 1, "pack_id": "wasmi-benchmarks", "subcompiler": "wasmvm", "zero_hack_d84": true, "workloads": [{"id": "a", "source": "wat/a.wat"}]}"""
+    match parse_wave4_manifest_sources(bad_min, "wasmi-benchmarks", "wasmvm", 9) {
+        Ok(_) => {
+            assert false
+        }
+        Err(e) => {
+            assert e.contains("minimum")
+        }
+    }
+
+    let bad_traversal = """{"schema_version": 1, "pack_id": "gantry-benchmarks", "subcompiler": "gantry", "zero_hack_d84": true, "workloads": [{"id": "a", "source": "../escape.go"}]}"""
+    assert parse_wave4_manifest_sources(bad_traversal, "gantry-benchmarks", "gantry", 1).is_err()
+}

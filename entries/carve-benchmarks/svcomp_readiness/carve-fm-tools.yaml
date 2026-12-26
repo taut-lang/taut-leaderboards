@@ -1,0 +1,44 @@
+# entries/carve-benchmarks/svcomp_readiness/carve-fm-tools.yaml
+# Draft SV-COMP 2027 tool-info descriptor aligned with sosy-lab/benchmarking/fm-tools schema.
+name: Carve
+input_languages:
+  - C
+project_url: https://github.com/taut-lang/carve
+repository_url: https://github.com/taut-lang/carve
+spdx_license_identifier: Apache-2.0
+benchexec_toolinfo_module: carve.py
+fmtools_format_version: "2.0"
+fmtools_entry_maintainers:
+  - cpunion
+maintainers:
+  - name: Taut Language Project
+    institution: taut-lang
+    country: Global
+versions:
+  - version: "0.1.0-readiness"
+    doi: pending-zenodo-archive
+    benchexec_toolinfo_options:
+      - "--verify-c"
+      - "-std=c17"
+      - "--verify-timeout"
+      - "15000"
+      - "--verify-rlimit"
+      - "2000000"
+      - "--json"
+    required_ubuntu_packages:
+      - z3
+competition_participations:
+  - competition: SV-COMP 2027
+    track: Verification
+    label:
+      - NoOverflows
+      - ReachSafety-BitVectors
+    tool_version: "0.1.0-readiness"
+techniques:
+  - Bit-Precise Analysis
+  - SMT-Based Bounded Model Checking
+  - Pre-Optimization AST Verification
+frameworks_solvers:
+  - Z3
+  - Taut
+  - Kova

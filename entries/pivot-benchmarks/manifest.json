@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "pack_id": "pivot-benchmarks",
+  "subcompiler": "pivot",
+  "language": "Python 3.14t",
+  "pinned_commit": "bb77077",
+  "baseline": "CPython 3.14.8 & CPython 3.14.7t",
+  "zero_hack_d84": true,
+  "workloads": [
+    {
+      "id": "fannkuch",
+      "category": "pyperformance-upstream",
+      "source": "benchmarks/fannkuch.py",
+      "arg": "9",
+      "expected_result": "30",
+      "pivot_med_ms": 4947.32,
+      "cpython_med_ms": 198.68,
+      "jit_status": "vm-fallback"
+    },
+    {
+      "id": "float",
+      "category": "pyperformance-upstream",
+      "source": "benchmarks/float_bench.py",
+      "arg": "100000",
+      "expected_result": "0.894427189,1.000000000,0.447213595",
+      "pivot_med_ms": 1868.92,
+      "cpython_med_ms": 32.9,
+      "jit_status": "vm-fallback"
+    },
+    {
+      "id": "spectral_norm",
+      "category": "pyperformance-upstream",
+      "source": "benchmarks/spectral_norm.py",
+      "arg": "130",
+      "expected_result": "1.274222210",
+      "pivot_med_ms": 726.98,
+      "cpython_med_ms": 62.41,
+      "jit_status": "partial-leaf-only"
+    },
+    {
+      "id": "nbody",
+      "category": "pyperformance-upstream",
+      "source": "benchmarks/nbody.py",
+      "arg": "50000",
+      "expected_result": "-0.169075164,-0.169078071",
+      "pivot_med_ms": 2665.83,
+      "cpython_med_ms": 143.8,
+      "jit_status": "vm-fallback"
+    },
+    {
+      "id": "richards",
+      "category": "pyperformance-upstream",
+      "source": "benchmarks/richards.py",
+      "arg": "3",
+      "expected_result": "True:9297:23246",
+      "pivot_med_ms": 5675.01,
+      "cpython_med_ms": 81.8,
+      "jit_status": "vm-fallback"
+    },
+    {
+      "id": "related_post_gen",
+      "category": "zupat-upstream",
+      "source": "benchmarks/related_post_gen.py",
+      "arg": "5k",
+      "expected_result": "verify.py PASS",
+      "pivot_med_ms": 33086.88,
+      "cpython_med_ms": 674.18,
+      "jit_status": "vm-fallback"
+    },
+    {
+      "id": "matmul_256",
+      "category": "zero-annotation-numeric",
+      "source": "benchmarks/matmul_256.py",
+      "arg": "256",
+      "expected_result": "384.625",
+      "pivot_med_ms": 1.49,
+      "cpython_med_ms": 650.82,
+      "jit_status": "kova-tier2-active"
+    },
+    {
+      "id": "nbody_loop",
+      "category": "zero-annotation-numeric",
+      "source": "benchmarks/nbody_loop.py",
+      "arg": "50000",
+      "expected_result": "-0.169075164,-0.169078071",
+      "pivot_med_ms": 1.94,
+      "cpython_med_ms": 163.76,
+      "jit_status": "kova-tier2-active"
+    }
+  ]
+}
