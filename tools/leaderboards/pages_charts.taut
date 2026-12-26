@@ -1,0 +1,722 @@
+// tools/leaderboards/pages_charts.taut — Deterministic Pure-Taut SVG Chart & Verdict Renderer
+
+import std.text
+
+@derive(Eq)
+pub enum MetricDir {
+    LowerBetter
+    HigherBetter
+}
+
+impl MetricDir {
+    pub pure fn pill_html(self) Text {
+        match self {
+            MetricDir.LowerBetter => "<span class=\"dir-pill dir-lower\" title=\"Lower value means faster or smaller\">↓ Lower is better · 值越小越好</span>"
+            MetricDir.HigherBetter => "<span class=\"dir-pill dir-higher\" title=\"Higher value means faster or higher throughput\">↑ Higher is better · 值越大越好</span>"
+        }
+    }
+
+    pub pure fn short_cn(self) Text {
+        match self {
+            MetricDir.LowerBetter => "↓小优"
+            MetricDir.HigherBetter => "↑大优"
+        }
+    }
+}
+
+@derive(Eq)
+pub enum Verdict {
+    Ahead
+    Tie
+    Behind
+}
+
+impl Verdict {
+    pub pure fn from_ratio(ratio Float) Verdict {
+        if ratio >= 1.03 {
+            Verdict.Ahead
+        } else if ratio <= 0.97 {
+            Verdict.Behind
+        } else {
+            Verdict.Tie
+        }
+    }
+
+    pub pure fn short_tag(self) Text {
+        match self {
+            Verdict.Ahead => "▲ 领先"
+            Verdict.Tie => "● 持平"
+            Verdict.Behind => "▼ 落后"
+        }
+    }
+
+    pub pure fn fill_css(self) Text {
+        match self {
+            Verdict.Ahead => "var(--win-bar)"
+            Verdict.Tie => "var(--tie-bar)"
+            Verdict.Behind => "var(--lag-bar)"
+        }
+    }
+
+    pub pure fn text_css(self) Text {
+        match self {
+            Verdict.Ahead => "var(--green-fg)"
+            Verdict.Tie => "var(--blue-fg)"
+            Verdict.Behind => "var(--lag-fg)"
+        }
+    }
+}
+
+pub pure fn compute_advantage_ratio(ours Float, rival Float, dir MetricDir) Float {
+    if ours <= 0.0 || rival <= 0.0 {
+        return 1.0
+    }
+    match dir {
+        MetricDir.LowerBetter => rival / ours
+        MetricDir.HigherBetter => ours / rival
+    }
+}
+
+pub pure fn approx_log2(val Float) Float {
+    if val <= 0.0 {
+        return 0.0
+    }
+    var x = val
+    var exp = 0.0
+    var steps = 0
+    while x >= 2.0 && steps < 32 {
+        x = x / 2.0
+        exp += 1.0
+        steps += 1
+    }
+    var steps2 = 0
+    while x < 1.0 && steps2 < 32 {
+        x = x * 2.0
+        exp -= 1.0
+        steps2 += 1
+    }
+    let t = (x - 1.0) / (x + 1.0)
+    let t2 = t * t
+    let ln_x = 2.0 * t * (1.0 + t2 / 3.0 + (t2 * t2) / 5.0)
+    exp + ln_x * 1.4426950408889634
+}
+
+pure fn clamp_float(v Float, lo Float, hi Float) Float {
+    if v < lo {
+        lo
+    } else if v > hi {
+        hi
+    } else {
+        v
+    }
+}
+
+pure fn float_to_int_trunc(v Float) Int {
+    v.as?(Int) ?? 0
+}
+
+pub pure fn fmt_fixed1(v Float) Text {
+    let scaled = float_to_int_trunc(v * 10.0 + 0.5)
+    let whole = scaled / 10
+    let frac = scaled - whole * 10
+    f"{whole}.{frac}"
+}
+
+pub pure fn fmt_fixed2(v Float) Text {
+    let scaled = float_to_int_trunc(v * 100.0 + 0.5)
+    let whole = scaled / 100
+    let frac = scaled - whole * 100
+    let pad = if frac < 10 { "0" } else { "" }
+    f"{whole}.{pad}{frac}"
+}
+
+pub pure fn fmt_ratio_x(ratio Float) Text {
+    if ratio >= 100.0 {
+        let whole = float_to_int_trunc(ratio + 0.5)
+        f"{whole}×"
+    } else if ratio >= 10.0 {
+        f"{fmt_fixed1(ratio)}×"
+    } else {
+        f"{fmt_fixed2(ratio)}×"
+    }
+}
+
+record DivergingItem {
+    stack Text
+    label Text
+    ours Float
+    rival Float
+    dir MetricDir
+    ours_txt Text
+    rival_txt Text
+    rival_name Text
+    staged Bool
+}
+
+record CompareRow {
+    label Text
+    ours Float
+    rival Float
+    ours_txt Text
+    rival_txt Text
+    rival_name Text
+}
+
+record MultiBarItem {
+    name Text
+    value Float
+    val_txt Text
+    is_ours Bool
+}
+
+pure fn diverging_items() List[DivergingItem] {
+    [
+        DivergingItem { stack = "taut", label = "HttpArena req/s", ours = 23.24, rival = 21.15, dir = MetricDir.HigherBetter, ours_txt = "23.24M", rival_txt = "21.15M", rival_name = "Blood", staged = false },
+        DivergingItem { stack = "taut", label = "taut matmul(1500)", ours = 2226.4, rival = 2732.6, dir = MetricDir.LowerBetter, ours_txt = "2,226ms", rival_txt = "2,733ms", rival_name = "C clang -O3", staged = true },
+        DivergingItem { stack = "taut", label = "taut binarytrees(18)", ours = 441.0, rival = 1352.5, dir = MetricDir.LowerBetter, ours_txt = "441ms", rival_txt = "1,353ms", rival_name = "Go 1.27", staged = true },
+        DivergingItem { stack = "taut", label = "taut mandelbrot(5000)", ours = 1018.5, rival = 2546.9, dir = MetricDir.LowerBetter, ours_txt = "1,019ms", rival_txt = "2,547ms", rival_name = "Go 1.27", staged = true },
+        DivergingItem { stack = "taut", label = "taut related_post bin", ours = 111.4, rival = 200.4, dir = MetricDir.LowerBetter, ours_txt = "111 KiB", rival_txt = "200 KiB", rival_name = "C++ clang", staged = false },
+        DivergingItem { stack = "taut", label = "taut nbody(5M) [gap]", ours = 814.9, rival = 372.2, dir = MetricDir.LowerBetter, ours_txt = "815ms", rival_txt = "372ms", rival_name = "Go 1.27", staged = true },
+        DivergingItem { stack = "taut", label = "taut base64 [gap]", ours = 10700.0, rival = 761.6, dir = MetricDir.LowerBetter, ours_txt = "10.7s", rival_txt = "0.76s", rival_name = "C clang", staged = true },
+        DivergingItem { stack = "formal", label = "taut-lean Std 8T", ours = 8.41, rival = 69.05, dir = MetricDir.LowerBetter, ours_txt = "8.41s", rival_txt = "69.0s", rival_name = "leanchecker", staged = false },
+        DivergingItem { stack = "carve", label = "carve matmul(1500)", ours = 650.9, rival = 1762.8, dir = MetricDir.LowerBetter, ours_txt = "651ms", rival_txt = "1,763ms", rival_name = "Clang 22", staged = true },
+        DivergingItem { stack = "carve", label = "carve related_post 60k", ours = 1249.7, rival = 1703.4, dir = MetricDir.LowerBetter, ours_txt = "1.25s", rival_txt = "1.70s", rival_name = "Clang 22", staged = true },
+        DivergingItem { stack = "carve", label = "carve base64 / bf", ours = 536.2, rival = 528.6, dir = MetricDir.LowerBetter, ours_txt = "536ms", rival_txt = "529ms", rival_name = "Clang 22", staged = true },
+        DivergingItem { stack = "gantry", label = "gantry matmul(1500)", ours = 2216.8, rival = 3298.0, dir = MetricDir.LowerBetter, ours_txt = "2.22s", rival_txt = "3.30s", rival_name = "Go 1.27", staged = true },
+        DivergingItem { stack = "gantry", label = "gantry base64", ours = 1043.8, rival = 1544.6, dir = MetricDir.LowerBetter, ours_txt = "1.04s", rival_txt = "1.54s", rival_name = "Go 1.27", staged = true },
+        DivergingItem { stack = "gantry", label = "gantry http_arena bin", ours = 7.37, rival = 8.85, dir = MetricDir.LowerBetter, ours_txt = "7.37 MiB", rival_txt = "8.85 MiB", rival_name = "Go 1.27", staged = true },
+        DivergingItem { stack = "pivot", label = "pivot py nbody", ours = 2.87, rival = 129.60, dir = MetricDir.LowerBetter, ours_txt = "2.87ms", rival_txt = "129.6ms", rival_name = "CPython 3.14", staged = true },
+        DivergingItem { stack = "pivot", label = "pivot py spectral", ours = 3.01, rival = 52.93, dir = MetricDir.LowerBetter, ours_txt = "3.01ms", rival_txt = "52.9ms", rival_name = "CPython 3.14", staged = true },
+        DivergingItem { stack = "pivot", label = "pivot py fannkuch", ours = 22.52, rival = 194.14, dir = MetricDir.LowerBetter, ours_txt = "22.5ms", rival_txt = "194.1ms", rival_name = "CPython 3.14", staged = true },
+        DivergingItem { stack = "pivot", label = "pivot py richards [gap]", ours = 735.27, rival = 73.52, dir = MetricDir.LowerBetter, ours_txt = "735ms", rival_txt = "73.5ms", rival_name = "CPython 3.14", staged = true },
+        DivergingItem { stack = "wasmvm", label = "wasmvm CoreMark", ours = 55127.0, rival = 50775.0, dir = MetricDir.HigherBetter, ours_txt = "55.1k", rival_txt = "50.8k", rival_name = "Wasmtime 48", staged = false },
+        DivergingItem { stack = "wasmvm", label = "wasmvm matmul-f64", ours = 0.298, rival = 0.422, dir = MetricDir.LowerBetter, ours_txt = "0.30ms", rival_txt = "0.42ms", rival_name = "Bun JSC", staged = true },
+        DivergingItem { stack = "wasmvm", label = "wasmvm fib-tail (W3)", ours = 0.577, rival = 8.466, dir = MetricDir.LowerBetter, ours_txt = "0.58ms", rival_txt = "8.47ms", rival_name = "Bun JSC", staged = true },
+        DivergingItem { stack = "wasmvm", label = "wasmvm fib-rec [gap]", ours = 1.323, rival = 1.095, dir = MetricDir.LowerBetter, ours_txt = "1.32ms", rival_txt = "1.10ms", rival_name = "Bun JSC", staged = true }
+    ]
+}
+
+pub pure fn render_diverging_overview_section() Text {
+    let items = diverging_items()
+    var n_ahead = 0
+    var n_tie = 0
+    var n_behind = 0
+    var k = 0
+    while k < items.len() {
+        let it = items[k]
+        let r = compute_advantage_ratio(it.ours, it.rival, it.dir)
+        match Verdict.from_ratio(r) {
+            Verdict.Ahead => {
+                n_ahead += 1
+            }
+            Verdict.Tie => {
+                n_tie += 1
+            }
+            Verdict.Behind => {
+                n_behind += 1
+            }
+        }
+        k += 1
+    }
+
+    var sb = text.TextBuilder.new()
+    sb.push("<section class=\"panel\" aria-labelledby=\"overview-chart-heading\">\n")
+    sb.push("  <div class=\"panel-head\">\n")
+    sb.push("    <div>\n")
+    sb.push("      <h2 id=\"overview-chart-heading\">At-a-Glance Advantage vs Official Rivals (Log₂ Scale · 1.0× Baseline)</h2>\n")
+    sb.push("      <p class=\"desc\">Normalized automatically by each metric's direction (<code>↓小优</code> / <code>↑大优</code>): right of <code>1.0×</code> = <strong>▲ 领先 (Ahead)</strong>, left of <code>1.0×</code> = <strong>▼ 落后 (Behind)</strong>.</p>\n")
+    sb.push("    </div>\n")
+    sb.push("    <div class=\"summary-badges\">\n")
+    sb.push(f"      <span class=\"pill pill-merged\">▲ Ahead 领先: {n_ahead}</span>\n")
+    sb.push(f"      <span class=\"pill pill-queued\">● Tie 持平: {n_tie}</span>\n")
+    sb.push(f"      <span class=\"pill pill-lag\">▼ Behind 落后: {n_behind}</span>\n")
+    sb.push("    </div>\n")
+    sb.push("  </div>\n")
+
+    sb.push("  <div class=\"controls\" style=\"margin-block-end:0.75rem\">\n")
+    sb.push("    <div class=\"chip-row\" role=\"group\" aria-label=\"Filter charts by stack\">\n")
+    sb.push("      <button type=\"button\" class=\"chip\" data-chart-stack=\"all\" aria-pressed=\"true\">All Stacks</button>\n")
+    sb.push("      <button type=\"button\" class=\"chip\" data-chart-stack=\"taut\" aria-pressed=\"false\">Core Taut</button>\n")
+    sb.push("      <button type=\"button\" class=\"chip\" data-chart-stack=\"carve\" aria-pressed=\"false\">Carve (C++23)</button>\n")
+    sb.push("      <button type=\"button\" class=\"chip\" data-chart-stack=\"gantry\" aria-pressed=\"false\">Gantry (Go)</button>\n")
+    sb.push("      <button type=\"button\" class=\"chip\" data-chart-stack=\"pivot\" aria-pressed=\"false\">Pivot (Py 3.14)</button>\n")
+    sb.push("      <button type=\"button\" class=\"chip\" data-chart-stack=\"wasmvm\" aria-pressed=\"false\">WasmVM (Wasm 3.0)</button>\n")
+    sb.push("      <button type=\"button\" class=\"chip\" data-chart-stack=\"formal\" aria-pressed=\"false\">Formal (taut-lean)</button>\n")
+    sb.push("    </div>\n")
+    sb.push("  </div>\n")
+
+    sb.push("  <div class=\"div-legend\" aria-label=\"Chart direction guide\">\n")
+    sb.push("    <span class=\"leg-item\"><span class=\"swatch swatch-lag\" aria-hidden=\"true\"></span><strong>← Left (&lt; 1.0×)</strong>: ▼ Behind / 落后</span>\n")
+    sb.push("    <span class=\"leg-item\"><span class=\"swatch swatch-tie\" aria-hidden=\"true\"></span><strong>1.0× Line</strong>: ● Rival Parity / 持平</span>\n")
+    sb.push("    <span class=\"leg-item\"><span class=\"swatch swatch-win\" aria-hidden=\"true\"></span><strong>Right (&gt; 1.0×) →</strong>: ▲ Ahead / 领先</span>\n")
+    sb.push("    <span class=\"leg-item\"><span class=\"dir-pill dir-lower\">↓ Lower is better · 值越小越好</span></span>\n")
+    sb.push("    <span class=\"leg-item\"><span class=\"dir-pill dir-higher\">↑ Higher is better · 值越大越好</span></span>\n")
+    sb.push("  </div>\n")
+
+    sb.push("  <figure class=\"chart-figure\">\n")
+    let row_h = 30
+    let top_pad = 30
+    let bot_pad = 28
+    let total_h = top_pad + items.len() * row_h + bot_pad
+    // X axis: log2 range [-4.5, +6.0] mapped to x=[220, 760]; 1.0x (log2=0) sits at x=451
+    let x_min = 220.0
+    let x_max = 760.0
+    let log_min = -4.5
+    let log_max = 6.0
+    let x_zero = x_min + (0.0 - log_min) / (log_max - log_min) * (x_max - x_min)
+    let x_zero_i = float_to_int_trunc(x_zero + 0.5)
+
+    sb.push(f"    <svg class=\"chart-svg\" role=\"img\" viewBox=\"0 0 980 {total_h}\" aria-label=\"Diverging speedup overview chart across 22 Taut ecosystem benchmarks relative to official rivals at 1.0x baseline\">\n")
+    sb.push("      <title>Taut Ecosystem Normalized Performance vs Official Rivals (Right of 1.0x = Ahead, Left of 1.0x = Behind)</title>\n")
+    // Subtle zone backgrounds
+    let lag_w = x_zero_i - 220
+    let win_w = 760 - x_zero_i
+    let plot_h = items.len() * row_h
+    sb.push(f"      <rect x=\"220\" y=\"{top_pad}\" width=\"{lag_w}\" height=\"{plot_h}\" class=\"zone-lag\" />\n")
+    sb.push(f"      <rect x=\"{x_zero_i}\" y=\"{top_pad}\" width=\"{win_w}\" height=\"{plot_h}\" class=\"zone-win\" />\n")
+    sb.push(f"      <text x=\"228\" y=\"19\" class=\"svg-zone-lag\">← ▼ Behind 落后 (&lt;1.0×)</text>\n")
+    sb.push(f"      <text x=\"{x_zero_i}\" y=\"19\" text-anchor=\"middle\" class=\"svg-zone-tie\">1.0× Rival</text>\n")
+    sb.push(f"      <text x=\"752\" y=\"19\" text-anchor=\"end\" class=\"svg-zone-win\">▲ Ahead 领先 (&gt;1.0×) →</text>\n")
+
+    // Vertical gridlines: 0.06x (-4), 0.25x (-2), 1.0x (0), 4x (+2), 16x (+4), 64x (+6)
+    let tick_logs = [-4.0, -2.0, 0.0, 2.0, 4.0, 6.0]
+    let tick_labels = ["0.06×", "0.25×", "1.0×", "4×", "16×", "64×"]
+    var t = 0
+    while t < tick_logs.len() {
+        let tx = float_to_int_trunc(x_min + (tick_logs[t] - log_min) / (log_max - log_min) * (x_max - x_min) + 0.5)
+        let cls = if t == 2 { "svg-baseline" } else { "svg-grid" }
+        sb.push(f"      <line x1=\"{tx}\" y1=\"{top_pad}\" x2=\"{tx}\" y2=\"{top_pad + plot_h}\" class=\"{cls}\" />\n")
+        sb.push(f"      <text x=\"{tx}\" y=\"{top_pad + plot_h + 18}\" text-anchor=\"middle\" class=\"svg-tick\">{tick_labels[t]}</text>\n")
+        t += 1
+    }
+
+    var idx = 0
+    while idx < items.len() {
+        let it = items[idx]
+        let ratio = compute_advantage_ratio(it.ours, it.rival, it.dir)
+        let verdict = Verdict.from_ratio(ratio)
+        let lg = clamp_float(approx_log2(ratio), log_min, log_max)
+        let x_val = float_to_int_trunc(x_min + (lg - log_min) / (log_max - log_min) * (x_max - x_min) + 0.5)
+        let y_top = top_pad + idx * row_h
+        let y_bar = y_top + 6
+        let y_txt = y_top + 19
+
+        let bx = if x_val >= x_zero_i { x_zero_i } else { x_val }
+        let raw_bw = if x_val >= x_zero_i { x_val - x_zero_i } else { x_zero_i - x_val }
+        let bw = if raw_bw < 4 { 4 } else { raw_bw }
+        let bar_cls = match verdict {
+            Verdict.Ahead => "svg-bar-win"
+            Verdict.Tie => "svg-bar-tie"
+            Verdict.Behind => "svg-bar-lag"
+        }
+        let val_cls = match verdict {
+            Verdict.Ahead => "svg-val-win"
+            Verdict.Tie => "svg-val-tie"
+            Verdict.Behind => "svg-val-lag"
+        }
+
+        sb.push(f"      <g class=\"div-row\" data-stack=\"{html_escape(it.stack)}\">\n")
+        if idx % 2 == 1 {
+            sb.push(f"        <rect x=\"0\" y=\"{y_top}\" width=\"980\" height=\"{row_h}\" class=\"svg-stripe\" />\n")
+        }
+        sb.push(f"        <text x=\"212\" y=\"{y_txt}\" text-anchor=\"end\" class=\"svg-label\">{html_escape(it.label)} <tspan class=\"svg-dir-mini\">({it.dir.short_cn()})</tspan></text>\n")
+        sb.push(f"        <rect x=\"{bx}\" y=\"{y_bar}\" width=\"{bw}\" height=\"18\" rx=\"4\" class=\"{bar_cls}\" />\n")
+        let ratio_str = fmt_ratio_x(ratio)
+        sb.push(f"        <text x=\"772\" y=\"{y_txt}\" class=\"{val_cls}\">{verdict.short_tag()} {ratio_str}</text>\n")
+        sb.push(f"        <text x=\"862\" y=\"{y_txt}\" class=\"svg-raw\">{html_escape(it.ours_txt)} vs {html_escape(it.rival_txt)}</text>\n")
+        sb.push("      </g>\n")
+        idx += 1
+    }
+
+    sb.push("    </svg>\n")
+    sb.push("    <figcaption class=\"sr-only\">Log2-scaled diverging chart comparing 22 Taut, Carve, Gantry, Pivot, WasmVM, and taut-lean benchmarks against official rivals at 1.0x baseline.</figcaption>\n")
+    sb.push("  </figure>\n")
+    sb.push("</section>\n")
+    sb.finish()
+}
+
+pure fn render_compare_card(
+    stack Text,
+    title Text,
+    subtitle Text,
+    prov_badge Text,
+    dir MetricDir,
+    ours_legend Text,
+    rival_legend Text,
+    rows List[CompareRow],
+    report_url Text,
+    report_label Text
+) Text {
+    var wins = 0
+    var ties = 0
+    var lags = 0
+    var i = 0
+    while i < rows.len() {
+        let r = compute_advantage_ratio(rows[i].ours, rows[i].rival, dir)
+        match Verdict.from_ratio(r) {
+            Verdict.Ahead => {
+                wins += 1
+            }
+            Verdict.Tie => {
+                ties += 1
+            }
+            Verdict.Behind => {
+                lags += 1
+            }
+        }
+        i += 1
+    }
+
+    var sb = text.TextBuilder.new()
+    sb.push(f"  <article class=\"chart-card\" data-chart-card=\"{html_escape(stack)}\">\n")
+    sb.push("    <div class=\"card-head\">\n")
+    sb.push("      <div>\n")
+    sb.push(f"        <h3>{title}</h3>\n")
+    sb.push(f"        <div class=\"card-sub\">{subtitle}</div>\n")
+    sb.push("      </div>\n")
+    sb.push(f"      <div class=\"card-badges\">{prov_badge}</div>\n")
+    sb.push("    </div>\n")
+
+    sb.push("    <div class=\"card-meta\">\n")
+    sb.push(f"      {dir.pill_html()}\n")
+    sb.push("      <span class=\"card-tally\">")
+    sb.push(f"<span class=\"tally-win\">▲{wins}</span> · <span class=\"tally-tie\">●{ties}</span> · <span class=\"tally-lag\">▼{lags}</span>")
+    sb.push("</span>\n")
+    sb.push("    </div>\n")
+
+    let row_h = 46
+    let head_h = 22
+    let svg_h = head_h + rows.len() * row_h + 6
+    let bar_x = 132
+    let bar_max_w = 250.0
+
+    sb.push("    <figure class=\"chart-figure\">\n")
+    sb.push(f"      <svg class=\"chart-svg\" role=\"img\" viewBox=\"0 0 560 {svg_h}\" aria-label=\"{html_escape(subtitle)} comparison bar chart\">\n")
+    sb.push(f"        <title>{html_escape(subtitle)}</title>\n")
+    sb.push(f"        <rect x=\"132\" y=\"3\" width=\"10\" height=\"10\" rx=\"2\" class=\"svg-bar-win\" /><text x=\"146\" y=\"12\" class=\"svg-leg\">{html_escape(ours_legend)} (green=领先 / coral=落后)</text>\n")
+    sb.push(f"        <rect x=\"370\" y=\"3\" width=\"10\" height=\"10\" rx=\"2\" class=\"svg-bar-rival\" /><text x=\"384\" y=\"12\" class=\"svg-leg\">{html_escape(rival_legend)}</text>\n")
+
+    var r = 0
+    while r < rows.len() {
+        let row = rows[r]
+        let y = head_h + r * row_h
+        let ratio = compute_advantage_ratio(row.ours, row.rival, dir)
+        let verdict = Verdict.from_ratio(ratio)
+        let max_v = if row.ours > row.rival { row.ours } else { row.rival }
+        let safe_max = if max_v > 0.0 { max_v } else { 1.0 }
+        let ours_w_raw = float_to_int_trunc((row.ours / safe_max) * bar_max_w + 0.5)
+        let rival_w_raw = float_to_int_trunc((row.rival / safe_max) * bar_max_w + 0.5)
+        let ours_w = if ours_w_raw < 4 { 4 } else { ours_w_raw }
+        let rival_w = if rival_w_raw < 4 { 4 } else { rival_w_raw }
+
+        let bar_cls = match verdict {
+            Verdict.Ahead => "svg-bar-win"
+            Verdict.Tie => "svg-bar-tie"
+            Verdict.Behind => "svg-bar-lag"
+        }
+        let val_cls = match verdict {
+            Verdict.Ahead => "svg-val-win"
+            Verdict.Tie => "svg-val-tie"
+            Verdict.Behind => "svg-val-lag"
+        }
+
+        if r % 2 == 1 {
+            sb.push(f"        <rect x=\"0\" y=\"{y}\" width=\"560\" height=\"{row_h}\" class=\"svg-stripe\" />\n")
+        }
+        sb.push(f"        <text x=\"124\" y=\"{y + 19}\" text-anchor=\"end\" class=\"svg-label\">{html_escape(row.label)}</text>\n")
+        sb.push(f"        <text x=\"124\" y=\"{y + 34}\" text-anchor=\"end\" class=\"svg-sub-label\">vs {html_escape(row.rival_name)}</text>\n")
+        // Ours bar (top)
+        sb.push(f"        <rect x=\"{bar_x}\" y=\"{y + 6}\" width=\"{ours_w}\" height=\"14\" rx=\"3\" class=\"{bar_cls}\" />\n")
+        sb.push(f"        <text x=\"{bar_x + ours_w + 6}\" y=\"{y + 17}\" class=\"svg-num-ours\">{html_escape(row.ours_txt)}</text>\n")
+        // Rival bar (bottom)
+        sb.push(f"        <rect x=\"{bar_x}\" y=\"{y + 24}\" width=\"{rival_w}\" height=\"12\" rx=\"3\" class=\"svg-bar-rival\" />\n")
+        sb.push(f"        <text x=\"{bar_x + rival_w + 6}\" y=\"{y + 34}\" class=\"svg-num-rival\">{html_escape(row.rival_txt)}</text>\n")
+        // Verdict badge on right
+        sb.push(f"        <text x=\"554\" y=\"{y + 25}\" text-anchor=\"end\" class=\"{val_cls}\">{verdict.short_tag()} {fmt_ratio_x(ratio)}</text>\n")
+        r += 1
+    }
+
+    sb.push("      </svg>\n")
+    sb.push("    </figure>\n")
+    sb.push(f"    <div class=\"card-foot\"><a href=\"{html_escape(report_url)}\" target=\"_blank\" rel=\"noopener noreferrer\">{html_escape(report_label)} →</a></div>\n")
+    sb.push("  </article>\n")
+    sb.finish()
+}
+
+pure fn render_multibar_card(
+    stack Text,
+    title Text,
+    subtitle Text,
+    prov_badge Text,
+    dir MetricDir,
+    items List[MultiBarItem],
+    report_url Text,
+    report_label Text
+) Text {
+    var max_v = 1.0
+    var i = 0
+    while i < items.len() {
+        if items[i].value > max_v {
+            max_v = items[i].value
+        }
+        i += 1
+    }
+
+    var sb = text.TextBuilder.new()
+    sb.push(f"  <article class=\"chart-card\" data-chart-card=\"{html_escape(stack)}\">\n")
+    sb.push("    <div class=\"card-head\">\n")
+    sb.push("      <div>\n")
+    sb.push(f"        <h3>{title}</h3>\n")
+    sb.push(f"        <div class=\"card-sub\">{subtitle}</div>\n")
+    sb.push("      </div>\n")
+    sb.push(f"      <div class=\"card-badges\">{prov_badge}</div>\n")
+    sb.push("    </div>\n")
+
+    sb.push("    <div class=\"card-meta\">\n")
+    sb.push(f"      {dir.pill_html()}\n")
+    sb.push("      <span class=\"card-tally\"><span class=\"tally-win\">#1 Host Throughput</span></span>\n")
+    sb.push("    </div>\n")
+
+    let row_h = 34
+    let svg_h = items.len() * row_h + 12
+    let bar_x = 158
+    let bar_max_w = 275.0
+
+    sb.push("    <figure class=\"chart-figure\">\n")
+    sb.push(f"      <svg class=\"chart-svg\" role=\"img\" viewBox=\"0 0 560 {svg_h}\" aria-label=\"{html_escape(subtitle)} ranked bar chart\">\n")
+    sb.push(f"        <title>{html_escape(subtitle)}</title>\n")
+
+    var r = 0
+    while r < items.len() {
+        let it = items[r]
+        let y = 6 + r * row_h
+        let bw_raw = float_to_int_trunc((it.value / max_v) * bar_max_w + 0.5)
+        let bw = if bw_raw < 6 { 6 } else { bw_raw }
+        let cls = if it.is_ours { "svg-bar-win" } else { "svg-bar-rival" }
+        let txt_cls = if it.is_ours { "svg-val-win" } else { "svg-num-rival" }
+        if r % 2 == 1 {
+            sb.push(f"        <rect x=\"0\" y=\"{y}\" width=\"560\" height=\"{row_h}\" class=\"svg-stripe\" />\n")
+        }
+        sb.push(f"        <text x=\"150\" y=\"{y + 21}\" text-anchor=\"end\" class=\"svg-label\">{html_escape(it.name)}</text>\n")
+        sb.push(f"        <rect x=\"{bar_x}\" y=\"{y + 7}\" width=\"{bw}\" height=\"18\" rx=\"4\" class=\"{cls}\" />\n")
+        sb.push(f"        <text x=\"{bar_x + bw + 8}\" y=\"{y + 21}\" class=\"{txt_cls}\">{html_escape(it.val_txt)}</text>\n")
+        r += 1
+    }
+    sb.push("      </svg>\n")
+    sb.push("    </figure>\n")
+    sb.push(f"    <div class=\"card-foot\"><a href=\"{html_escape(report_url)}\" target=\"_blank\" rel=\"noopener noreferrer\">{html_escape(report_label)} →</a></div>\n")
+    sb.push("  </article>\n")
+    sb.finish()
+}
+
+pub pure fn render_track_charts_section() Text {
+    var sb = text.TextBuilder.new()
+    sb.push("<section class=\"panel\" aria-labelledby=\"charts-grid-heading\">\n")
+    sb.push("  <h2 id=\"charts-grid-heading\">Head-to-Head Visual Scorecards (Raw Values + Metric Direction)</h2>\n")
+    sb.push("  <p class=\"desc\">Every chart states explicitly whether <strong>↓ lower</strong> or <strong>↑ higher</strong> wins and marks every workload <strong>▲ 领先</strong> / <strong>● 持平</strong> / <strong>▼ 落后</strong>.</p>\n")
+    sb.push("  <div class=\"charts-grid\">\n")
+
+    // 1. Carve vs Clang 22
+    let carve_rows = [
+        CompareRow { label = "matmul(1500)", ours = 650.9, rival = 1762.8, ours_txt = "650.9 ms", rival_txt = "1,762.8 ms", rival_name = "Clang 22" },
+        CompareRow { label = "related_post 5k", ours = 10.42, rival = 13.81, ours_txt = "10.42 ms", rival_txt = "13.81 ms", rival_name = "Clang 22" },
+        CompareRow { label = "related_post 20k", ours = 152.1, rival = 202.1, ours_txt = "152.1 ms", rival_txt = "202.1 ms", rival_name = "Clang 22" },
+        CompareRow { label = "related_post 60k", ours = 1249.7, rival = 1703.4, ours_txt = "1,250 ms", rival_txt = "1,703 ms", rival_name = "Clang 22" },
+        CompareRow { label = "base64", ours = 536.2, rival = 528.6, ours_txt = "536.2 ms", rival_txt = "528.6 ms", rival_name = "Clang 22" },
+        CompareRow { label = "brainfuck", ours = 1014.1, rival = 1000.2, ours_txt = "1,014 ms", rival_txt = "1,000 ms", rival_name = "Clang 22" }
+    ]
+    sb.push(render_compare_card(
+            "carve",
+            "<code>carve</code> (C++23) vs Clang 22.1.8 -O3",
+            "1.37× geomean faster · 6/6 bit-exact (carve@e0f9d45)",
+            "<span class=\"pill pill-staged\">Staged</span>",
+            MetricDir.LowerBetter,
+            "carve++ -O3",
+            "clang++ 22 -O3",
+            carve_rows,
+            "https://github.com/taut-lang/taut-leaderboards/blob/main/entries/carve-benchmarks/RESULTS.md",
+            "Carve RESULTS.md"
+    ))
+
+    // 2. Gantry vs Go 1.27
+    let gantry_rows = [
+        CompareRow { label = "matmul(1500)", ours = 2216.8, rival = 3298.0, ours_txt = "2,217 ms", rival_txt = "3,298 ms", rival_name = "Go 1.27" },
+        CompareRow { label = "base64", ours = 1043.8, rival = 1544.6, ours_txt = "1,044 ms", rival_txt = "1,545 ms", rival_name = "Go 1.27" },
+        CompareRow { label = "brainfuck (cyc)", ours = 2.801, rival = 2.872, ours_txt = "2.80B cyc", rival_txt = "2.87B cyc", rival_name = "Go 1.27" },
+        CompareRow { label = "related 5k (cyc)", ours = 113.7, rival = 131.4, ours_txt = "113.7M cyc", rival_txt = "131.4M cyc", rival_name = "Go 1.27" },
+        CompareRow { label = "related 60k", ours = 1666.5, rival = 1689.2, ours_txt = "1,667 ms", rival_txt = "1,689 ms", rival_name = "Go 1.27" },
+        CompareRow { label = "http_arena bin", ours = 7.37, rival = 8.85, ours_txt = "7.37 MiB", rival_txt = "8.85 MiB", rival_name = "Go 1.27" }
+    ]
+    sb.push(render_compare_card(
+            "gantry",
+            "<code>gantry</code> (Go) vs Go 1.27.4",
+            "Beats Go on compute, cycles & bin size (gantry@40c37e5)",
+            "<span class=\"pill pill-staged\">Staged</span>",
+            MetricDir.LowerBetter,
+            "gantry -O3",
+            "go1.27.4",
+            gantry_rows,
+            "https://github.com/taut-lang/taut-leaderboards/blob/main/entries/gantry-benchmarks/RESULTS.md",
+            "Gantry RESULTS.md"
+    ))
+
+    // 3. Pivot vs CPython 3.14
+    let pivot_rows = [
+        CompareRow { label = "matmul_256", ours = 1.34, rival = 520.05, ours_txt = "1.34 ms", rival_txt = "520.1 ms", rival_name = "CPython" },
+        CompareRow { label = "nbody (pyperf)", ours = 2.87, rival = 129.60, ours_txt = "2.87 ms", rival_txt = "129.6 ms", rival_name = "CPython" },
+        CompareRow { label = "spectral (pyperf)", ours = 3.01, rival = 52.93, ours_txt = "3.01 ms", rival_txt = "52.9 ms", rival_name = "CPython" },
+        CompareRow { label = "fannkuch (pyperf)", ours = 22.52, rival = 194.14, ours_txt = "22.5 ms", rival_txt = "194.1 ms", rival_name = "CPython" },
+        CompareRow { label = "float (pyperf)", ours = 12.55, rival = 32.38, ours_txt = "12.6 ms", rival_txt = "32.4 ms", rival_name = "CPython" },
+        CompareRow { label = "richards [gap]", ours = 735.27, rival = 73.52, ours_txt = "735.3 ms", rival_txt = "73.5 ms", rival_name = "CPython" },
+        CompareRow { label = "related 1k [gap]", ours = 583.04, rival = 24.15, ours_txt = "583.0 ms", rival_txt = "24.2 ms", rival_name = "CPython" }
+    ]
+    sb.push(render_compare_card(
+            "pivot",
+            "<code>pivot</code> (Python 3.14t) vs CPython 3.14.8",
+            "2.58×–45.1× on 4/4 pyperformance · 2 VM gaps open (pivot@7e80b0c)",
+            "<span class=\"pill pill-staged\">Staged</span>",
+            MetricDir.LowerBetter,
+            "pivot Tier-2 JIT",
+            "CPython 3.14.8",
+            pivot_rows,
+            "https://github.com/taut-lang/taut-leaderboards/blob/main/entries/pivot-benchmarks/RESULTS.md",
+            "Pivot RESULTS.md"
+    ))
+
+    // 4. WasmVM CoreMark (Higher is better!)
+    let cm_items = [
+        MultiBarItem { name = "wasmvm T2 (warm)", value = 55127.0, val_txt = "55,127 iter/s ★ #1", is_ours = true },
+        MultiBarItem { name = "wasmvm T2 (cold)", value = 55074.0, val_txt = "55,074 iter/s", is_ours = true },
+        MultiBarItem { name = "Bun 1.2.21 (JSC)", value = 53666.0, val_txt = "53,666 iter/s", is_ours = false },
+        MultiBarItem { name = "Node v24 (V8)", value = 51452.0, val_txt = "51,452 iter/s", is_ours = false },
+        MultiBarItem { name = "Wasmtime 48", value = 50775.0, val_txt = "50,775 iter/s", is_ours = false },
+        MultiBarItem { name = "wasmvm T1 (no-kova)", value = 48852.0, val_txt = "48,852 iter/s", is_ours = true },
+        MultiBarItem { name = "Deno 2.9.6 (V8)", value = 46820.0, val_txt = "46,820 iter/s", is_ours = false }
+    ]
+    sb.push(render_multibar_card(
+            "wasmvm",
+            "<code>wasmvm</code> CoreMark 1.01 Throughput",
+            "Official wasm3/wasm-coremark (iter/s, Apple M4 Max)",
+            "<span class=\"pill pill-merged\">Verified</span>",
+            MetricDir.HigherBetter,
+            cm_items,
+            "https://github.com/taut-lang/taut-leaderboards/blob/main/entries/wasm-coremark/BENCHMARK.md",
+            "CoreMark BENCHMARK.md"
+    ))
+
+    // 5. WasmVM Wasmi Benchmarks (Lower is better!)
+    let wasmi_rows = [
+        CompareRow { label = "matmul-f64 (warm)", ours = 0.298, rival = 0.422, ours_txt = "0.298 ms", rival_txt = "0.422 ms", rival_name = "Bun JSC" },
+        CompareRow { label = "matmul-f64 vs Node", ours = 0.298, rival = 0.385, ours_txt = "0.298 ms", rival_txt = "0.385 ms", rival_name = "Node V8" },
+        CompareRow { label = "fib-tail (Wasm 3)", ours = 0.577, rival = 8.466, ours_txt = "0.577 ms", rival_txt = "8.466 ms", rival_name = "Bun JSC" },
+        CompareRow { label = "counter-global", ours = 0.144, rival = 0.193, ours_txt = "0.144 ms", rival_txt = "0.193 ms", rival_name = "Bun JSC" },
+        CompareRow { label = "fib-rec [gap]", ours = 1.323, rival = 1.095, ours_txt = "1.323 ms", rival_txt = "1.095 ms", rival_name = "Bun JSC" },
+        CompareRow { label = "cold CLI fib-iter", ours = 5.75, rival = 10.21, ours_txt = "5.75 ms", rival_txt = "10.21 ms", rival_name = "Wasmtime" }
+    ]
+    sb.push(render_compare_card(
+            "wasmvm",
+            "<code>wasmvm</code> Wasmi Warm &amp; Cold Latency",
+            "Tier-2 sweep + embeddable libwasmvm.a (wasmvm@a2ecc28)",
+            "<span class=\"pill pill-staged\">Staged</span>",
+            MetricDir.LowerBetter,
+            "wasmvm T2/T1",
+            "Bun / Node / Wasmtime",
+            wasmi_rows,
+            "https://github.com/taut-lang/taut-leaderboards/blob/main/entries/wasmi-benchmarks/RESULTS.md",
+            "Wasmi RESULTS.md"
+    ))
+
+    // 6. Core Taut & taut-lean Runtime (Lower is better!)
+    let taut_rows = [
+        CompareRow { label = "matmul(1500)", ours = 2226.4, rival = 2732.6, ours_txt = "2,226 ms", rival_txt = "2,733 ms", rival_name = "C clang -O3" },
+        CompareRow { label = "binarytrees(18)", ours = 441.0, rival = 1352.5, ours_txt = "441 ms", rival_txt = "1,353 ms", rival_name = "Go 1.27" },
+        CompareRow { label = "mandelbrot(5000)", ours = 1018.5, rival = 2546.9, ours_txt = "1,019 ms", rival_txt = "2,547 ms", rival_name = "Go 1.27" },
+        CompareRow { label = "spectral(4000)", ours = 514.8, rival = 560.5, ours_txt = "515 ms", rival_txt = "561 ms", rival_name = "Go 1.27" },
+        CompareRow { label = "taut-lean Std 8T", ours = 8.41, rival = 69.05, ours_txt = "8.41 s", rival_txt = "69.0 s", rival_name = "leanchecker" },
+        CompareRow { label = "nbody(5M) [gap]", ours = 814.9, rival = 372.2, ours_txt = "815 ms", rival_txt = "372 ms", rival_name = "Go 1.27" },
+        CompareRow { label = "base64 [gap]", ours = 10700.0, rival = 761.6, ours_txt = "10.70 s", rival_txt = "0.76 s", rival_name = "C clang" }
+    ]
+    sb.push(render_compare_card(
+            "taut",
+            "Core <code>taut</code> &amp; <code>taut-lean</code> Runtime",
+            "Next-gen taut@3f085787 + kova@ad5ff4c &amp; PR #598 (0 unsafe)",
+            "<span class=\"pill pill-merged\">Pinned</span> <span class=\"pill pill-staged\">Staged</span>",
+            MetricDir.LowerBetter,
+            "Taut / taut-lean",
+            "C / Go / leanchecker",
+            taut_rows,
+            "https://github.com/taut-lang/taut-leaderboards/blob/main/entries/kostya-benchmarks/BENCHMARK.md",
+            "Core Taut BENCHMARK.md"
+    ))
+
+    // 7. Throughput Higher-is-Better (HttpArena + SIMD/AES)
+    let tp_rows = [
+        CompareRow { label = "HttpArena req/s", ours = 23.24, rival = 21.15, ours_txt = "23.24M/s", rival_txt = "21.15M/s", rival_name = "Blood" },
+        CompareRow { label = "HW AES+GHASH", ours = 12.09, rival = 1.00, ours_txt = "12.09×", rival_txt = "1.00×", rival_name = "Scalar Base" },
+        CompareRow { label = "16B SIMD JSON", ours = 4.97, rival = 1.00, ours_txt = "4.97×", rival_txt = "1.00×", rival_name = "Scalar Base" },
+        CompareRow { label = "Pure-Taut matmul", ours = 7.22, rival = 1.00, ours_txt = "7.22×", rival_txt = "1.00×", rival_name = "v0.8.0 tautc" },
+        CompareRow { label = "taut-lean vs con", ours = 3.55, rival = 1.00, ours_txt = "3.55×", rival_txt = "1.00×", rival_name = "con-ron" }
+    ]
+    sb.push(render_compare_card(
+            "formal",
+            "Throughput &amp; Acceleration Multipliers",
+            "HttpArena PR #2175, HW AES-CE/PMULL, std.simd &amp; taut-lean",
+            "<span class=\"pill pill-submitted\">PR Live</span>",
+            MetricDir.HigherBetter,
+            "Taut Stack",
+            "Rival / Baseline",
+            tp_rows,
+            "https://github.com/taut-lang/taut-leaderboards/blob/main/entries/related-post-gen/BENCHMARK.md",
+            "Throughput & SIMD Details"
+    ))
+
+    // 8. Binary Size & Memory Footprint (Lower is better!)
+    let fp_rows = [
+        CompareRow { label = "related_post bin", ours = 111.4, rival = 200.4, ours_txt = "111 KiB", rival_txt = "200 KiB", rival_name = "C++ clang" },
+        CompareRow { label = "related vs Rust", ours = 111.4, rival = 376.4, ours_txt = "111 KiB", rival_txt = "376 KiB", rival_name = "Rust release" },
+        CompareRow { label = "wasmvm CLI bin", ours = 2.21, rival = 46.28, ours_txt = "2.21 MiB", rival_txt = "46.3 MiB", rival_name = "Wasmtime" },
+        CompareRow { label = "CoreMark RSS", ours = 3.25, rival = 25.97, ours_txt = "3.25 MiB", rival_txt = "26.0 MiB", rival_name = "Wasmtime" },
+        CompareRow { label = "gantry http bin", ours = 7.37, rival = 8.85, ours_txt = "7.37 MiB", rival_txt = "8.85 MiB", rival_name = "Go 1.27" },
+        CompareRow { label = "carve matmul [gap]", ours = 51.1, rival = 34.4, ours_txt = "51.1 KiB", rival_txt = "34.4 KiB", rival_name = "Clang 22" }
+    ]
+    sb.push(render_compare_card(
+            "taut",
+            "Binary Size &amp; Peak RSS Footprint",
+            "Native stripped Mach-O binaries &amp; live memory (Apple M4 Max)",
+            "<span class=\"pill pill-merged\">Measured</span>",
+            MetricDir.LowerBetter,
+            "Taut Ecosystem",
+            "C++ / Rust / Go / Wasmtime",
+            fp_rows,
+            "https://github.com/taut-lang/taut-leaderboards/blob/main/entries/related-post-gen/BENCHMARK.md",
+            "Footprint Benchmarks"
+    ))
+
+    sb.push("  </div>\n")
+    sb.push("</section>\n")
+    sb.finish()
+}
+
+pub pure fn render_registry_pipeline_svg(n_submitted Int, n_queued Int, n_planned Int) Text {
+    let total = n_submitted + n_queued + n_planned
+    let safe_tot = if total > 0 { total } else { 1 }
+    let w_sub = (n_submitted * 600) / safe_tot
+    let w_q = (n_queued * 600) / safe_tot
+    let w_p = 600 - w_sub - w_q
+
+    var sb = text.TextBuilder.new()
+    sb.push("  <div class=\"pipeline-bar-wrap\">\n")
+    sb.push(f"    <svg class=\"pipeline-svg\" role=\"img\" viewBox=\"0 0 600 22\" aria-label=\"Leaderboard pipeline: {n_submitted} submitted, {n_queued} PR-ready, {n_planned} planned\">\n")
+    sb.push(f"      <title>Leaderboard Pipeline: {n_submitted} Submitted, {n_queued} PR-Ready, {n_planned} Planned</title>\n")
+    sb.push(f"      <rect x=\"0\" y=\"4\" width=\"{w_sub}\" height=\"14\" rx=\"4\" class=\"svg-bar-win\" />\n")
+    sb.push(f"      <rect x=\"{w_sub + 2}\" y=\"4\" width=\"{if w_q > 2 { w_q - 2 } else { 0 }}\" height=\"14\" rx=\"4\" class=\"svg-bar-tie\" />\n")
+    sb.push(f"      <rect x=\"{w_sub + w_q + 2}\" y=\"4\" width=\"{if w_p > 2 { w_p - 2 } else { 0 }}\" height=\"14\" rx=\"4\" class=\"svg-bar-rival\" />\n")
+    sb.push("    </svg>\n")
+    sb.push("    <div class=\"pipeline-labels\">")
+    sb.push(f"<span class=\"tally-win\">■ Submitted/Merged: {n_submitted}</span>")
+    sb.push(f"<span class=\"tally-tie\">■ PR-Ready Packs: {n_queued}</span>")
+    sb.push(f"<span class=\"muted\">■ Planned: {n_planned}</span>")
+    sb.push("</div>\n")
+    sb.push("  </div>\n")
+    sb.finish()
+}

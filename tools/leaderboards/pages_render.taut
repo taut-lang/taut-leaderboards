@@ -105,6 +105,14 @@ pure fn render_pages_styles() Text {
   --accent-bg: light-dark(#eff6ff, #172554);
   --green-fg: light-dark(#166534, #86efac);
   --green-bg: light-dark(#dcfce7, #14532d);
+  --lag-fg: light-dark(#b91c1c, #fca5a5);
+  --lag-bg: light-dark(#fee2e2, #450a0a);
+  --win-bar: light-dark(#16a34a, #22c55e);
+  --tie-bar: light-dark(#2563eb, #60a5fa);
+  --lag-bar: light-dark(#dc2626, #f87171);
+  --rival-bar: light-dark(#94a3b8, #64748b);
+  --zone-win-bg: light-dark(rgb(22 163 74 / 0.06), rgb(34 197 94 / 0.08));
+  --zone-lag-bg: light-dark(rgb(220 38 38 / 0.06), rgb(248 113 113 / 0.08));
   --amber-fg: light-dark(#92400e, #fcd34d);
   --amber-bg: light-dark(#fef3c7, #451a03);
   --blue-fg: light-dark(#1e40af, #93c5fd);
@@ -358,7 +366,132 @@ tbody tr[hidden] { display: none; }
 .pill-submitted { background: var(--amber-bg); color: var(--amber-fg); }
 .pill-progress, .pill-queued { background: var(--blue-bg); color: var(--blue-fg); }
 .pill-staged { background: var(--violet-bg); color: var(--violet-fg); }
+.pill-lag { background: var(--lag-bg); color: var(--lag-fg); }
 .pill-planned { background: var(--slate-bg); color: var(--slate-fg); }
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-block-end: 0.5rem;
+}
+.summary-badges { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.dir-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.18rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.dir-lower { background: var(--blue-bg); color: var(--blue-fg); }
+.dir-higher { background: var(--violet-bg); color: var(--violet-fg); }
+.div-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin-block-end: 0.85rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+.leg-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+.swatch { display: inline-block; inline-size: 12px; block-size: 12px; border-radius: 3px; }
+.swatch-win { background: var(--win-bar); }
+.swatch-tie { background: var(--tie-bar); }
+.swatch-lag { background: var(--lag-bar); }
+.chart-figure { margin: 0; overflow-x: auto; }
+.chart-svg { display: block; width: 100%; height: auto; min-inline-size: 520px; }
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 490px), 1fr));
+  gap: 1rem;
+}
+.chart-card {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.95rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.chart-card[hidden] { display: none; }
+.chart-card .chart-svg { min-inline-size: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.card-head h3 { margin: 0; font-size: 1rem; line-height: 1.3; }
+.card-sub { font-size: 0.78rem; color: var(--muted); margin-block-start: 0.12rem; }
+.card-badges { display: flex; flex-wrap: wrap; gap: 0.25rem; flex-shrink: 0; }
+.card-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem; }
+.card-tally { font-size: 0.8rem; font-weight: 700; }
+.tally-win { color: var(--green-fg); }
+.tally-tie { color: var(--blue-fg); }
+.tally-lag { color: var(--lag-fg); }
+.card-foot { font-size: 0.8rem; text-align: end; margin-block-start: auto; }
+.zone-win { fill: var(--zone-win-bg); }
+.zone-lag { fill: var(--zone-lag-bg); }
+.svg-stripe { fill: light-dark(rgb(15 23 42 / 0.025), rgb(255 255 255 / 0.025)); }
+.svg-grid { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 3; }
+.svg-baseline { stroke: var(--text); stroke-width: 1.75; }
+.svg-bar-win { fill: var(--win-bar); }
+.svg-bar-tie { fill: var(--tie-bar); }
+.svg-bar-lag { fill: var(--lag-bar); }
+.svg-bar-rival { fill: var(--rival-bar); opacity: 0.78; }
+.svg-label { fill: var(--text); font-size: 12px; font-weight: 600; }
+.svg-sub-label { fill: var(--muted); font-size: 10.5px; }
+.svg-dir-mini { fill: var(--muted); font-size: 10.5px; font-weight: 500; }
+.svg-tick { fill: var(--muted); font-size: 11px; font-weight: 600; }
+.svg-leg { fill: var(--muted); font-size: 10.5px; }
+.svg-num-ours { fill: var(--text); font-size: 11px; font-weight: 700; }
+.svg-num-rival { fill: var(--muted); font-size: 10.5px; }
+.svg-raw { fill: var(--muted); font-size: 11px; }
+.svg-val-win { fill: var(--green-fg); font-size: 11.5px; font-weight: 700; }
+.svg-val-tie { fill: var(--blue-fg); font-size: 11.5px; font-weight: 700; }
+.svg-val-lag { fill: var(--lag-fg); font-size: 11.5px; font-weight: 700; }
+.svg-zone-win { fill: var(--green-fg); font-size: 11.5px; font-weight: 700; }
+.svg-zone-tie { fill: var(--text); font-size: 11.5px; font-weight: 700; }
+.svg-zone-lag { fill: var(--lag-fg); font-size: 11.5px; font-weight: 700; }
+.div-row.is-dimmed { opacity: 0.16; }
+.pipeline-bar-wrap { margin-block: 0.5rem 1rem; }
+.pipeline-svg { display: block; width: 100%; max-inline-size: 620px; height: auto; }
+.pipeline-labels { display: flex; flex-wrap: wrap; gap: 0.85rem; font-size: 0.82rem; font-weight: 600; margin-block-start: 0.3rem; }
+details.disclosure {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  margin-block-end: 1.25rem;
+}
+details.disclosure > summary {
+  cursor: pointer;
+  padding: 0.8rem 1rem;
+  font-weight: 650;
+  font-size: 0.94rem;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+details.disclosure > summary::-webkit-details-marker { display: none; }
+details.disclosure > summary::before {
+  content: "▸";
+  display: inline-block;
+  font-size: 0.95em;
+  color: var(--accent);
+}
+details.disclosure[open] > summary::before { content: "▾"; }
+details.disclosure > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+details.disclosure > .disclosure-body { padding: 0 1rem 1rem; }
+@media (forced-colors: active) {
+  .svg-bar-win, .svg-bar-tie, .svg-bar-lag, .svg-bar-rival { stroke: CanvasText; stroke-width: 1; }
+  .dir-pill, .pill, .chart-card { border: 1px solid CanvasText; }
+}
 .win-val { font-weight: 700; color: var(--green-fg); }
 .gap-note { font-size: 0.82rem; color: var(--muted); }
 .prov-stack { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-block-start: 0.25rem; }
@@ -492,6 +625,19 @@ pure fn render_pages_script() Text {
     statusEl.textContent = `Showing ${visible} of ${tbody.rows.length} leaderboards`;
   };
 
+  for (const chip of document.querySelectorAll('[data-chart-stack]')) {
+    chip.addEventListener('click', () => {
+      const sel = chip.dataset.chartStack;
+      for (const c of document.querySelectorAll('[data-chart-stack]')) c.setAttribute('aria-pressed', String(c === chip));
+      for (const row of document.querySelectorAll('.div-row[data-stack]')) {
+        row.classList.toggle('is-dimmed', sel !== 'all' && row.dataset.stack !== sel);
+      }
+      for (const card of document.querySelectorAll('.chart-card[data-chart-card]')) {
+        card.hidden = sel !== 'all' && card.dataset.chartCard !== sel;
+      }
+    });
+  }
+
   for (const chip of document.querySelectorAll('[data-filter-dir]')) {
     chip.addEventListener('click', () => {
       activeDir = chip.dataset.filterDir;
@@ -513,9 +659,9 @@ pure fn render_pages_script() Text {
 
 pure fn render_victory_matrix_section() Text {
     var sb = text.TextBuilder.new()
-    sb.push("<section class=\"panel\" aria-labelledby=\"victory-heading\">\n")
-    sb.push("  <h2 id=\"victory-heading\">Head-to-Head Sub-Compiler &amp; Ecosystem Victory Matrix (Wave-5, Apple M4 Max)</h2>\n")
-    sb.push("  <p class=\"desc\">Zero-hack (<code>D-84</code>) before-vs-after turnarounds across all four Pure-Taut sub-compilers, Taut's core MIR/Kova stack, and <code>taut-lean</code> — with explicit commit provenance separating pinned releases from staged branches and transparent remaining gaps.</p>\n")
+    sb.push("<details class=\"disclosure\">\n")
+    sb.push("  <summary>Detailed Wave-5 Provenance, Before → After Numbers &amp; Honest Remaining Gaps Table (6 Stacks)</summary>\n")
+    sb.push("  <div class=\"disclosure-body\">\n")
     sb.push("  <div class=\"legend-row\">\n")
     sb.push("    <span><span class=\"pill pill-merged\">Pinned / Submitted</span> Published <code>v0.8.0 + v1.4.0</code> or open upstream PR</span>\n")
     sb.push("    <span><span class=\"pill pill-staged\">Staged Branch</span> Committed locally, verified on M4 Max, awaiting merge &amp; <code>pending-release</code> cut</span>\n")
@@ -580,14 +726,8 @@ pure fn render_victory_matrix_section() Text {
     sb.push("        </tr>\n")
 
     sb.push("      </tbody>\n    </table>\n  </div>\n")
-
-    sb.push("  <div class=\"subgrid\">\n")
-    sb.push("    <article class=\"card\"><h3><code>carve@e0f9d45</code> (C++23) Report</h3><p class=\"stat\">1.37× geomean faster than Clang 22.1.8 -O3 · 51–68 KiB bins</p><p><code>matmul</code> 650.9 ms (2.71×), <code>related_post_gen</code> 1.33–1.36×, all 5 <code>libc++</code> bugs fixed, 12,811 proofs, 34/34 SV-COMP <code>--verify-c</code>.</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/carve-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read Carve RESULTS.md →</a></p></article>\n")
-    sb.push("    <article class=\"card\"><h3><code>gantry@40c37e5</code> (Go) Report</h3><p class=\"stat\">Beats go1.27.4 across compute, cycles &amp; binary size</p><p><code>matmul</code> 2.22s (1.49×), <code>base64</code> 1.04s (1.48×), <code>60k</code> wall 32× faster (1.85s), <code>http_arena</code> 7.37 MiB (1.20× &lt; Go), 30,125 proofs.</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/gantry-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read Gantry RESULTS.md →</a></p></article>\n")
-    sb.push("    <article class=\"card\"><h3><code>pivot@7e80b0c</code> (Python 3.14t) Report</h3><p class=\"stat\">2.58×–45.1× faster than CPython 3.14.8 on 4/4 pyperformance</p><p><code>nbody</code> 45.1×, <code>spectral_norm</code> 17.6×, <code>fannkuch</code> 8.62×, <code>float</code> 2.58× (<code>deopts=0</code>), 152/152 CPython 3.14 <code>Lib/test</code>.</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/pivot-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read Pivot RESULTS.md →</a></p></article>\n")
-    sb.push("    <article class=\"card\"><h3><code>wasmvm@a2ecc28</code> (Wasm 3.0) Report</h3><p class=\"stat\">matmul-f64 0.298 ms (2.06×) · CoreMark 54,686 (+34.5%)</p><p>Beats Node V8, Bun &amp; Tier-1 on <code>matmul-f64</code>, 9/9 cold CLI sweep vs Wasmtime, embeddable <code>libwasmvm.a</code> (2.37 MiB, 14 C-ABI exports).</p><p><a href=\"https://github.com/taut-lang/taut-leaderboards/blob/main/entries/wasmi-benchmarks/RESULTS.md\" target=\"_blank\" rel=\"noopener noreferrer\">Read WasmVM RESULTS.md →</a></p></article>\n")
     sb.push("  </div>\n")
-    sb.push("</section>\n")
+    sb.push("</details>\n")
     sb.finish()
 }
 
@@ -668,11 +808,14 @@ impl Registry {
         sb.push(f"  <div class=\"kpi\"><div class=\"label\">Active Boards Registry</div><div class=\"val\">{reg.boards.len()}</div><div class=\"sub\">Web {c_web} · Formal {c_formal} · Reach {c_viral} · Sub-Compilers {c_sub} ({n_planned} planned, {reg.archived_exclusions.len()} archived excl.)</div></div>\n")
         sb.push("</section>\n")
 
+        sb.push(render_diverging_overview_section())
+        sb.push(render_track_charts_section())
         sb.push(render_victory_matrix_section())
 
         sb.push("<section class=\"panel\" aria-labelledby=\"boards-heading\">\n")
         sb.push("  <h2 id=\"boards-heading\">All Tracked External Leaderboards (<span id=\"visible-count\">")
         sb.push(f"{reg.boards.len()}</span> / {reg.boards.len()})</h2>\n")
+        sb.push(render_registry_pipeline_svg(n_submitted, n_queued, n_planned))
         sb.push("  <p class=\"desc\">Filter by strategic direction, status, or keyword; click any column header to sort stably without losing focus.</p>\n")
         sb.push("  <div class=\"controls\">\n")
         sb.push("    <div class=\"chip-row\" role=\"group\" aria-label=\"Filter by direction\">\n")
@@ -728,8 +871,9 @@ impl Registry {
 
         sb.push("      </tbody>\n    </table>\n  </div>\n</section>\n")
 
-        sb.push("<section class=\"panel\" aria-labelledby=\"archived-heading\">\n")
-        sb.push("  <h2 id=\"archived-heading\">Excluded Archived / Closed Upstream Repositories</h2>\n")
+        sb.push("<details class=\"disclosure\">\n")
+        sb.push(f"  <summary>Excluded Archived / Closed Upstream Repositories ({reg.archived_exclusions.len()})</summary>\n")
+        sb.push("  <div class=\"disclosure-body\">\n")
         sb.push("  <div tabindex=\"0\" role=\"region\" aria-labelledby=\"archived-caption\" class=\"table-wrapper\" style=\"max-block-size:none\">\n")
         sb.push("    <table style=\"min-inline-size:600px\">\n      <caption id=\"archived-caption\">Upstream leaderboards archived or closed and excluded from active submission tracking</caption>\n      <thead><tr><th scope=\"col\">Repository</th><th scope=\"col\">Archived Date</th><th scope=\"col\">Reason Excluded</th></tr></thead>\n      <tbody>\n")
         var e = 0
@@ -740,7 +884,7 @@ impl Registry {
             )
             e += 1
         }
-        sb.push("      </tbody>\n    </table>\n  </div>\n</section>\n")
+        sb.push("      </tbody>\n    </table>\n  </div>\n  </div>\n</details>\n")
 
         sb.push("<footer>Generated by <code>tools/leaderboards/pages_render.taut</code> (100% Pure Taut · 0 Python · 0 external CDNs) · <a href=\"https://taut-lang.github.io/taut-arena/\">Taut Arena</a> · <a href=\"https://github.com/taut-lang/taut-leaderboards/issues/1\">Roadmap Issue #1</a></footer>\n")
         sb.push("</main>\n")

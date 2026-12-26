@@ -455,6 +455,41 @@ fn test_pages_render_html_escaping_and_live_registry() {
     assert html.contains("HttpArena")
     assert html.contains("Lean Kernel Arena")
     assert html.contains("Wasmi Benchmarks")
+    assert html.contains("Lower is better · 值越小越好")
+    assert html.contains("Higher is better · 值越大越好")
+    assert html.contains("▲ 领先")
+    assert html.contains("▼ 落后")
+    assert html.contains("role=\"img\"")
+    assert html.contains("data-chart-stack=\"all\"")
     assert !html.contains("/Us" ++ "ers/")
     assert !html.contains("taut-" ++ "comms")
+}
+
+@test
+fn test_chart_direction_ratio_and_verdict_semantics() {
+    // LowerBetter: smaller value wins (e.g. latency ms, binary size KiB)
+    let r_low_win = compute_advantage_ratio(10.0, 25.0, MetricDir.LowerBetter)
+    assert Verdict.from_ratio(r_low_win) == Verdict.Ahead
+    assert fmt_ratio_x(r_low_win) == "2.50×"
+
+    let r_low_lag = compute_advantage_ratio(50.0, 10.0, MetricDir.LowerBetter)
+    assert Verdict.from_ratio(r_low_lag) == Verdict.Behind
+    assert fmt_ratio_x(r_low_lag) == "0.20×"
+
+    // HigherBetter: larger value wins (e.g. CoreMark iter/s, HttpArena req/s)
+    let r_hi_win = compute_advantage_ratio(55127.0, 50775.0, MetricDir.HigherBetter)
+    assert Verdict.from_ratio(r_hi_win) == Verdict.Ahead
+
+    let r_hi_lag = compute_advantage_ratio(40000.0, 50000.0, MetricDir.HigherBetter)
+    assert Verdict.from_ratio(r_hi_lag) == Verdict.Behind
+    assert fmt_ratio_x(r_hi_lag) == "0.80×"
+
+    // Tie band [0.97, 1.03]
+    let r_tie = compute_advantage_ratio(536.2, 528.6, MetricDir.LowerBetter)
+    assert Verdict.from_ratio(r_tie) == Verdict.Tie
+
+    // approx_log2 monotonicity & sign check around 1.0
+    assert approx_log2(4.0) > 1.99 && approx_log2(4.0) < 2.01
+    assert approx_log2(0.25) < -1.99 && approx_log2(0.25) > -2.01
+    assert approx_log2(1.0) > -0.001 && approx_log2(1.0) < 0.001
 }
