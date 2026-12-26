@@ -160,7 +160,7 @@
       "name": "SV-COMP 2027 (Software Verification Competition) — Carve",
       "direction": "formal",
       "tier": "T1-formal",
-      "status": "planned",
+      "status": "queued",
       "taut_project": "carve (C/C++ verify-c) + taut",
       "upstream_host": "gitlab",
       "upstream_repo": "sosy-lab/benchmarking/fm-tools",
@@ -168,16 +168,16 @@
       "pr_url": null,
       "pr_repo": null,
       "pr_number": null,
-      "entry_dir": null,
+      "entry_dir": "entries/carve-benchmarks/svcomp_readiness",
       "pinned_versions": {
         "taut": "v0.8.0",
-        "carve": "main"
+        "carve": "pending-release"
       },
-      "headline_metric": "Local official sv-benchmarks evaluator: 2,027 tasks scanned, +254 score, 100.00% precision (0 WrongTrue, 0 WrongFalse)",
+      "headline_metric": "carve --verify-c readiness PASS: C17 4 PROVED / 1 pre-opt UB REFUTED (37.6ms), -fwrapv contract witness (26.8ms), C++26 P2900 1 PROVED / 1 REFUTED (136.3ms); fm-tools v2.0 YAML mirrored",
       "submission_method": "GitLab MR to sosy-lab/benchmarking/fm-tools + BenchExec tool-info module + Witness 2.0 YAML exporter + Zenodo DOI archive",
       "verification_gate": "Witness 2.0 validator acceptance + 0 WrongTrue across ReachSafety/MemSafety/NoOverflows slices",
       "zero_hack_d84": true,
-      "notes": "Flagship academic/industrial formal verification credential for Carve C/C++ verifier."
+      "notes": "Wave-4 readiness pack mirrored under entries/carve-benchmarks/svcomp_readiness/ (carve@8553779); awaiting pinned carve release + Zenodo archive for SV-COMP 2027 MR."
     },
     {
       "id": "verifythis",
@@ -207,7 +207,7 @@
       "name": "HttpArena (http-arena.com) — Gantry (Go)",
       "direction": "subcompilers",
       "tier": "T1-subcompiler",
-      "status": "planned",
+      "status": "queued",
       "taut_project": "gantry (Go)",
       "upstream_host": "github",
       "upstream_repo": "http-arena/HttpArena",
@@ -215,22 +215,24 @@
       "pr_url": null,
       "pr_repo": null,
       "pr_number": null,
-      "entry_dir": null,
+      "entry_dir": "entries/gantry-benchmarks/http_arena",
       "pinned_versions": {
-        "gantry": "main"
+        "taut": "v0.8.0",
+        "kova": "v1.4.0",
+        "gantry": "pending-release"
       },
-      "headline_metric": "Standard Go HTTP server compiled natively via Gantry (zero Go toolchain, zero LLVM, 36-246 KB binaries) head-to-head vs official Go 1.27",
+      "headline_metric": "Untouched Go net/http + encoding/json compiled via Gantry (--opt O3): live TCP /plaintext & /json PASS, 5.75 MiB RSS (1.81x < Go 10.38 MiB); blocked on pinned gantry release & net/http DCE",
       "submission_method": "GitHub PR adding go-gantry framework entry (Dockerfile compiling standard Go net/http server with Gantry)",
       "verification_gate": "Http11Probe 100% + zero race/leak + Docker gcannon verification",
       "zero_hack_d84": true,
-      "notes": "Direct public leaderboard showcase of Gantry compiling standard Go code."
+      "notes": "Wave-4 readiness pack mirrored under entries/gantry-benchmarks/http_arena/ (gantry@18154df); live TCP loopback verified, awaiting pinned gantry GitHub Release & net/http binary pruning."
     },
     {
       "id": "related-post-gen-subcompilers",
       "name": "Related Post Gen — Carve (C++), Gantry (Go) & Pivot (Python)",
       "direction": "subcompilers",
       "tier": "T1-subcompiler",
-      "status": "planned",
+      "status": "queued",
       "taut_project": "carve (C++) + gantry (Go) + pivot (Python)",
       "upstream_host": "github",
       "upstream_repo": "zupat/related_post_gen",
@@ -238,17 +240,19 @@
       "pr_url": null,
       "pr_repo": null,
       "pr_number": null,
-      "entry_dir": null,
+      "entry_dir": "entries/carve-benchmarks",
       "pinned_versions": {
-        "carve": "main",
-        "gantry": "main",
-        "pivot": "main"
+        "taut": "v0.8.0",
+        "kova": "v1.4.0",
+        "carve": "pending-release",
+        "gantry": "pending-release",
+        "pivot": "pending-release"
       },
-      "headline_metric": "Compiles/runs upstream C++, Go, and Python entries directly via Carve, Gantry, and Pivot head-to-head vs Clang/GCC, Go 1.27, and CPython/PyPy",
+      "headline_metric": "All 3 sub-compilers verify.py PASS + bit-exact JSON on 5k: Gantry 22.68ms (1.10x Go, 1.23 MiB bin = 2.99x < Go), Carve 22.76ms (1.69x Clang, 21.81 MiB @ 20k), Pivot 33.1s (VM fallback gap logged)",
       "submission_method": "GitHub PR adding cpp_carve, go_gantry, and python_pivot runner variants reusing upstream C++/Go/Python sources",
       "verification_gate": "Bit-exact JSON output match on 5k/20k/60k datasets across all 3 sub-compilers",
       "zero_hack_d84": true,
-      "notes": "High-leverage single PR proving C++ (carve), Go (gantry), and Python (pivot) on a real-world multi-language leaderboard."
+      "notes": "Wave-4 verified across entries/{carve,gantry,pivot}-benchmarks/ with live Apple M4 Max measurements and honest bottleneck tracking; awaiting pinned sub-compiler releases."
     },
     {
       "id": "web-frameworks-gantry-carve",
@@ -279,7 +283,7 @@
       "name": "Wasmi Benchmarks & Sightglass — WasmVM",
       "direction": "subcompilers",
       "tier": "T2-subcompiler",
-      "status": "planned",
+      "status": "queued",
       "taut_project": "wasmvm",
       "upstream_host": "github",
       "upstream_repo": "wasmi-labs/wasmi-benchmarks",
@@ -287,15 +291,17 @@
       "pr_url": null,
       "pr_repo": null,
       "pr_number": null,
-      "entry_dir": null,
+      "entry_dir": "entries/wasmi-benchmarks",
       "pinned_versions": {
+        "taut": "v0.8.0",
+        "kova": "v1.4.0",
         "wasmvm": "pending-release"
       },
-      "headline_metric": "Sightglass 1.38-1.89x faster than Wasmtime; 12/12 official Wasm 3.0 + WASI P1/P2/P3 spec suites (82,374/82,374 = 100%)",
+      "headline_metric": "9/9 exact parity across 6 runtimes; 9/9 cold CLI sweep vs Wasmtime 48.0.1 (1.08-1.78x faster, 2.86-3.42 MiB RSS = 3.7-4.2x < WT, 2.20 MiB bin = 21x < WT); fibonacci-tail T2 0.552ms (14.7x < Bun, 1.20x < Node/Deno)",
       "submission_method": "GitHub PR adding wasmvm engine runner + Sightglass reproducible scorecard",
       "verification_gate": "100% proposal compatibility matrix + compile/instantiate/exec split timings",
       "zero_hack_d84": true,
-      "notes": "Complements wasm-coremark with full Wasm proposal compatibility and compile-vs-exec breakdown."
+      "notes": "Wave-4 pack mirrored under entries/wasmi-benchmarks/ (7 official wasmi-benchmarks WAT + 2 compute WAT, wasmvm@60bf430); awaiting pinned wasmvm release with libwasmvm.a."
     },
     {
       "id": "kostya-benchmarks",
@@ -374,7 +380,7 @@
       "name": "Python Official pyperformance Suite — Pivot",
       "direction": "subcompilers",
       "tier": "T2-subcompiler",
-      "status": "planned",
+      "status": "queued",
       "taut_project": "pivot (Python)",
       "upstream_host": "github",
       "upstream_repo": "python/pyperformance",
@@ -382,22 +388,24 @@
       "pr_url": null,
       "pr_repo": null,
       "pr_number": null,
-      "entry_dir": null,
+      "entry_dir": "entries/pivot-benchmarks",
       "pinned_versions": {
-        "pivot": "main"
+        "taut": "v0.8.0",
+        "kova": "v1.4.0",
+        "pivot": "pending-release"
       },
-      "headline_metric": "Strict-IEEE-754 verified Python engine (244 zero-sorry Lean 4 theorems) benchmarked against CPython 3.14t / PyPy",
+      "headline_metric": "8/8 exact parity vs CPython 3.14.8 & 3.14t (5 pyperformance + related_post_gen + 2 numeric): 0-annot Tier-2 JIT 437.0x on matmul_256 (1.49ms) & 84.4x on nbody_loop (1.94ms); 2.3-3.0x lower RSS on 4/5 pyperformance; VM fallback gap logged honestly",
       "submission_method": "Reproducible pyperformance runner & public report tracked in taut-leaderboards + upstream Python speed comparison",
       "verification_gate": "Strict IEEE-754 bit-exact parity + zero-leak live=0 + reproducible pyperformance JSON",
       "zero_hack_d84": true,
-      "notes": "Canonical Python benchmark standard (active Dec 2026)."
+      "notes": "Wave-4 pack mirrored under entries/pivot-benchmarks/ (pivot@bb77077, 11,427 compiler proofs); tracks both 84-437x Tier-2 JIT ceiling and exact Tier-2 eligibility gaps on unmodified pyperformance."
     },
     {
       "id": "gantry-go-sweet",
       "name": "Go Official Sweet Benchmark Suite — Gantry",
       "direction": "subcompilers",
       "tier": "T2-subcompiler",
-      "status": "planned",
+      "status": "queued",
       "taut_project": "gantry (Go)",
       "upstream_host": "github",
       "upstream_repo": "golang/benchmarks",
@@ -405,22 +413,24 @@
       "pr_url": null,
       "pr_repo": null,
       "pr_number": null,
-      "entry_dir": null,
+      "entry_dir": "entries/gantry-benchmarks",
       "pinned_versions": {
-        "gantry": "main"
+        "taut": "v0.8.0",
+        "kova": "v1.4.0",
+        "gantry": "pending-release"
       },
-      "headline_metric": "Wins 14/19 vs Go 1.27, #1 stripped binary size (36-246 KB), 179/179 stdlib, 2,485/2,509 $GOROOT/test",
+      "headline_metric": "5/5 byte-exact vs Go 1.27.4 (related_post_gen 5k/20k/60k, base64, matmul, bf, http_arena): 3.0-7.0x smaller bins (348 KiB-1.23 MiB), 1.2-2.0x lower RSS on 4/5, related_5k compute 22.68ms (1.10x Go), bf 1.12s (1.30x); Sweet readiness JSON + honest gaps",
       "submission_method": "Reproducible sweet/benchstat comparison against official Go 1.27 tracked via CI/reports",
       "verification_gate": "benchstat statistical significance + race/leak-free execution + A-09 5-color gate",
       "zero_hack_d84": true,
-      "notes": "Covers throughput, binary footprint, and cold/incremental build speed."
+      "notes": "Wave-4 pack mirrored under entries/gantry-benchmarks/ (gantry@18154df, 28,844 compiler proofs); documents exact JSON encoder & matmul BCE optimization gaps honestly."
     },
     {
       "id": "carve-clang-parity",
       "name": "Carve C/C++23 vs Clang/GCC Parity Suite — Carve",
       "direction": "subcompilers",
       "tier": "T2-subcompiler",
-      "status": "planned",
+      "status": "queued",
       "taut_project": "carve (C/C++23)",
       "upstream_host": "github",
       "upstream_repo": "taut-lang/carve",
@@ -428,15 +438,17 @@
       "pr_url": null,
       "pr_repo": null,
       "pr_number": null,
-      "entry_dir": null,
+      "entry_dir": "entries/carve-benchmarks",
       "pinned_versions": {
-        "carve": "main"
+        "taut": "v0.8.0",
+        "kova": "v1.4.0",
+        "carve": "pending-release"
       },
-      "headline_metric": "109/109 upstream LLVM libc++ headers, 288 g++.dg, 312 c-torture -O2, 60/60 CFuzz, 1.53-5.10x faster compile than Clang 21",
-      "submission_method": "Reproducible compile-time + codegen -O2/-O3 scorecard vs Clang 21 / GCC across C17/C++23 workloads",
+      "headline_metric": "4/4 C++23 -stdlib=libc++ -O3 bit-exact vs Clang 22.1.8: brainfuck 1.12s (beats Clang 1.14s by 1.02x!), matmul 2.32s (1.22x), base64 866ms (1.28x), related_post_gen 5k/20k/60k verify.py PASS (22.76ms @ 5k); + SV-COMP --verify-c",
+      "submission_method": "Reproducible compile-time + codegen -O2/-O3 scorecard vs Clang 22 / GCC across C17/C++23 workloads",
       "verification_gate": "Strict IEEE-754 default parity + 0 UB/aliasing miscompiles (c61_a08_a09 controls)",
       "zero_hack_d84": true,
-      "notes": "Tracks both compile speed and -O2/-O3 runtime parity across ARM64 & x86_64."
+      "notes": "Wave-4 pack mirrored under entries/carve-benchmarks/ (carve@8553779, 11,159 compiler proofs); honestly records 3 LLVM 23 libc++ lowering gaps & PCH/DCE compile overhead."
     },
     {
       "id": "taut-convex-wasm32",
