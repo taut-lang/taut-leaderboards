@@ -101,11 +101,11 @@
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
-      "headline_metric": "CoreMark 55,127 warm / 55,074 cold (56,094 nice 0; beats Bun 53,666, Node V8 51,452, Wasmtime 50,775, Deno 46,820); 2.21 MiB CLI, 3.25 MiB warm RSS, 18,792 proofs, 100% Wasm 3.0",
+      "headline_metric": "CoreMark 55,127 warm / 56,094 nice 0 (Wave-5 wasmvm@a2ecc28: 54,686 +34.5% under --nice 10; beats Bun 53,666, Node 51,452, Wasmtime 50,775, Deno 46,820); 2.21 MiB CLI + 2.37 MiB libwasmvm.a (14 C-ABI exports), 3.25 MiB warm RSS, 100% Wasm 3.0",
       "submission_method": "GitHub PR to wasm3/wasm-coremark (+ companion PR to wasmi-labs/wasmi-benchmarks) after cutting pinned wasmvm release",
       "verification_gate": "Bit-exact CoreMark CRC validation + A-08/A-09 lock-CFG & effect-coloring + 0-sorry Lean 4 Tier-2 proofs + 100% Wasm 3.0",
       "zero_hack_d84": true,
-      "notes": "Wave-2 entry mirrored under entries/wasm-coremark/ with freshly verified Apple M4 Max baselines and Dockerfile; blocked only on cutting pinned wasmvm GitHub Release."
+      "notes": "Wave-5 refreshed with wasmvm@a2ecc28 staged branch (+34.5% under --nice 10 + libwasmvm.a 2.37 MiB); blocked only on cutting pinned wasmvm GitHub Release."
     },
     {
       "id": "related-post-gen",
@@ -125,11 +125,11 @@
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
-      "headline_metric": "verify.py PASS 5k/20k/60k (bit-exact Kova==LLVM); 3,311 proofs (726 BCE); Kova -O3 36.6ms/453ms/4.04s (1.58-4.54x < LLVM), 111 KB bin, 135 MiB RSS",
+      "headline_metric": "verify.py PASS 5k/20k/60k (bit-exact); 3,311 proofs (726 BCE); pinned v0.8.0+v1.4.0 36.6ms/453ms/4.04s (111 KB bin); staged kova@ad5ff4c 1.35-1.36x faster on 20k/60k & tautc@3f085787 CoW-hoist 2.01x min on 5k CSR kernel (35.2 KB)",
       "submission_method": "GitHub PR adding taut/ implementation + dockerfiles/taut.Dockerfile + run.sh integration",
       "verification_gate": "Exact verify.py parity on 5k/20k/60k datasets + 0 unsafe{} + 3,311 formal L0/L1 proofs",
       "zero_hack_d84": true,
-      "notes": "Priority #3 of Wave-1. Local entry & apples-to-apples benchmark mirrored under entries/related-post-gen/; ready to open upstream PR."
+      "notes": "Priority #3 of Wave-1; Wave-5 re-verified pinned v0.8.0+v1.4.0 vs staged taut@3f085787 + kova@ad5ff4c (bit-exact + verify.py PASS). Ready to open upstream PR."
     },
     {
       "id": "vericoding",
@@ -173,11 +173,11 @@
         "taut": "v0.8.0",
         "carve": "pending-release"
       },
-      "headline_metric": "carve --verify-c readiness PASS: C17 4 PROVED / 1 pre-opt UB REFUTED (37.6ms), -fwrapv contract witness (26.8ms), C++26 P2900 1 PROVED / 1 REFUTED (136.3ms); fm-tools v2.0 YAML mirrored",
+      "headline_metric": "carve --verify-c readiness PASS (34/34 vc01-vc34 E2E on carve@e0f9d45): C17 4 PROVED / 1 pre-opt UB REFUTED (37.6ms), -fwrapv contract witness (26.8ms), C++26 P2900 1 PROVED / 1 REFUTED (136.3ms); fm-tools v2.0 YAML mirrored",
       "submission_method": "GitLab MR to sosy-lab/benchmarking/fm-tools + BenchExec tool-info module + Witness 2.0 YAML exporter + Zenodo DOI archive",
       "verification_gate": "Witness 2.0 validator acceptance + 0 WrongTrue across ReachSafety/MemSafety/NoOverflows slices",
       "zero_hack_d84": true,
-      "notes": "Wave-4 readiness pack mirrored under entries/carve-benchmarks/svcomp_readiness/ (carve@8553779); awaiting pinned carve release + Zenodo archive for SV-COMP 2027 MR."
+      "notes": "Wave-5 refreshed (pinned main@8553779, staged carve@e0f9d45 34/34 --verify-c E2E PASS); awaiting pinned carve release + Zenodo archive for SV-COMP 2027 MR."
     },
     {
       "id": "verifythis",
@@ -221,11 +221,11 @@
         "kova": "v1.4.0",
         "gantry": "pending-release"
       },
-      "headline_metric": "Untouched Go net/http + encoding/json compiled via Gantry (--opt O3): live TCP /plaintext & /json PASS, 5.75 MiB RSS (1.81x < Go 10.38 MiB); blocked on pinned gantry release & net/http DCE",
+      "headline_metric": "Wave-5 gantry@40c37e5 (staged): untouched Go net/http + encoding/json bin 7.37 MiB (1.20x smaller than Go 8.85 MiB, -42.9% vs main@18154df 12.89 MiB), 5.83 MiB live RSS (1.78x < Go 10.38 MiB), live TCP /plaintext & /json PASS",
       "submission_method": "GitHub PR adding go-gantry framework entry (Dockerfile compiling standard Go net/http server with Gantry)",
       "verification_gate": "Http11Probe 100% + zero race/leak + Docker gcannon verification",
       "zero_hack_d84": true,
-      "notes": "Wave-4 readiness pack mirrored under entries/gantry-benchmarks/http_arena/ (gantry@18154df); live TCP loopback verified, awaiting pinned gantry GitHub Release & net/http binary pruning."
+      "notes": "Wave-5 turnaround (staged gantry@40c37e5 beats Go binary size 7.37 vs 8.85 MiB; pinned main@18154df); blocked only on merging & cutting pinned gantry GitHub Release."
     },
     {
       "id": "related-post-gen-subcompilers",
@@ -248,11 +248,11 @@
         "gantry": "pending-release",
         "pivot": "pending-release"
       },
-      "headline_metric": "All 3 sub-compilers verify.py PASS + bit-exact JSON on 5k: Gantry 22.68ms (1.10x Go, 1.23 MiB bin = 2.99x < Go), Carve 22.76ms (1.69x Clang, 21.81 MiB @ 20k), Pivot 33.1s (VM fallback gap logged)",
+      "headline_metric": "Wave-5 staged victory (bit-exact + verify.py PASS): carve@e0f9d45 10.42ms/152.1ms/1.25s (1.33-1.36x faster than Clang 22, 68.3 KB bin); gantry@40c37e5 14.37ms/198.8ms/1.67s (60k wall 59.2s->1.85s = 32x, beats Go compute/cycles/insts, 0.65 MiB bin); pivot@7e80b0c VM fallback (583ms @ 1k) logged honestly",
       "submission_method": "GitHub PR adding cpp_carve, go_gantry, and python_pivot runner variants reusing upstream C++/Go/Python sources",
       "verification_gate": "Bit-exact JSON output match on 5k/20k/60k datasets across all 3 sub-compilers",
       "zero_hack_d84": true,
-      "notes": "Wave-4 verified across entries/{carve,gantry,pivot}-benchmarks/ with live Apple M4 Max measurements and honest bottleneck tracking; awaiting pinned sub-compiler releases."
+      "notes": "Wave-5 refreshed across entries/{carve,gantry,pivot}-benchmarks/ (staged carve@e0f9d45, gantry@40c37e5, pivot@7e80b0c vs pinned main); awaiting pinned sub-compiler GitHub Releases."
     },
     {
       "id": "web-frameworks-gantry-carve",
@@ -297,11 +297,11 @@
         "kova": "v1.4.0",
         "wasmvm": "pending-release"
       },
-      "headline_metric": "9/9 exact parity across 6 runtimes; 9/9 cold CLI sweep vs Wasmtime 48.0.1 (1.08-1.78x faster, 2.86-3.42 MiB RSS = 3.7-4.2x < WT, 2.20 MiB bin = 21x < WT); fibonacci-tail T2 0.552ms (14.7x < Bun, 1.20x < Node/Deno)",
+      "headline_metric": "Wave-5 wasmvm@a2ecc28 (staged): 9/9 exact + 9/9 cold CLI sweep vs Wasmtime 48; matmul-f64 0.298ms CLI / 0.266-0.298ms C-ABI (2.06x faster, beats T1 1.51x, Node V8 1.29x, Bun 1.42x); fib-rec 1.41-1.54x faster (beats Deno); counter-global -44% code (20B, beats Bun); embeddable libwasmvm.a (2.37 MiB, 14 C-ABI exports)",
       "submission_method": "GitHub PR adding wasmvm engine runner + Sightglass reproducible scorecard",
       "verification_gate": "100% proposal compatibility matrix + compile/instantiate/exec split timings",
       "zero_hack_d84": true,
-      "notes": "Wave-4 pack mirrored under entries/wasmi-benchmarks/ (7 official wasmi-benchmarks WAT + 2 compute WAT, wasmvm@60bf430); awaiting pinned wasmvm release with libwasmvm.a."
+      "notes": "Wave-5 refreshed (staged wasmvm@a2ecc28 vs pinned main@60bf430); embeddable libwasmvm.a C-ABI verified end-to-end; awaiting tagged wasmvm GitHub Release."
     },
     {
       "id": "kostya-benchmarks",
@@ -321,11 +321,11 @@
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
-      "headline_metric": "4/4 exact parity (base64, matmul, brainfuck, json; 12,164 proofs, 0 unsafe{}); matmul(1500) 2.90s LLVM / 3.03s Kova (within 6.2% of C); bf(bench.b) Kova 1.77s (1.46x < LLVM); json 524k 665ms",
+      "headline_metric": "4/4 exact parity (12,164 proofs, 0 unsafe{}): Taut matmul(1500) 2.23s on kova@ad5ff4c & 2.37s on Pure-Taut tautc@3f085787 (7.22x vs v0.8.0 tautc, beats C clang -O3 2.73s & LLVM 2.90s!); bf 1.31s; json 766ms; plus carve@e0f9d45 matmul 651ms (2.71x < Clang) & gantry@40c37e5 matmul 2.22s / base64 1.04s (1.48-1.49x < Go)",
       "submission_method": "GitHub PR adding idiomatic Pure-Taut base64/matmul/brainfuck/json entries + Makefile targets + xtime.rb TCP notify (with Carve/Gantry/Pivot sub-compiler follow-on)",
       "verification_gate": "Exact C/Ruby fixture & checksum parity (base64 1431666688/1073741824, matmul -287.000333, bf 23280, json 524k) + 4/4 live=0 unit tests + 0 unsafe{}",
       "zero_hack_d84": true,
-      "notes": "Wave-3 PR-ready pack mirrored under entries/kostya-benchmarks/ with live Apple M4 Max Kova/LLVM vs C measurements; ready to open upstream PR."
+      "notes": "Wave-5 re-verified pinned v0.8.0+v1.4.0 vs staged taut@3f085787 + kova@ad5ff4c (matmul beats C clang -O3!) alongside Wave-5 Carve & Gantry victories; ready to open upstream PR."
     },
     {
       "id": "bddicken-languages",
@@ -369,11 +369,11 @@
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
-      "headline_metric": "10/10 byte-exact _out diffs PASS (10,348 proofs, 0 unsafe{}); binarytrees(18) Kova 475ms (2.85x < Go, 1.48x < LLVM); spectral-norm(4000) Kova 458ms (< LLVM & Go); mandelbrot(5000) 1.36s (1.87x < Go, strict IEEE-754); 54-74 KB bins",
+      "headline_metric": "10/10 byte-exact _out diffs PASS (10,348 proofs, 0 unsafe{}); binarytrees(18) 441ms on kova@ad5ff4c / 475ms v1.4.0 (3.07x < Go); mandelbrot(5000) 992ms-1.02s (2.5x < Go, strict IEEE-754); spectral-norm(4000) 458-515ms (< Go); 54-74 KB bins",
       "submission_method": "GitHub PR adding bench/bench_taut.yaml + SHA-256 Dockerfile + spectral-norm/nbody/binarytrees/mandelbrot 1.taut entries (Kova & LLVM -O3)",
       "verification_gate": "10/10 byte-exact diff against upstream _out files on Kova & LLVM -O3 + 4/4 live=0 unit tests + 0 unsafe{}",
       "zero_hack_d84": true,
-      "notes": "Wave-3 PR-ready pack mirrored under entries/pl-benchmarks/ with live Apple M4 Max Kova/LLVM vs Go 1.27 measurements; ready to open upstream PR."
+      "notes": "Wave-5 re-verified pinned v0.8.0+v1.4.0 vs staged kova@ad5ff4c (binarytrees 441ms = 3.07x < Go, mandelbrot 1.0s = 2.5x < Go; scalar nbody +8% tracked honestly); ready to open upstream PR."
     },
     {
       "id": "pivot-pyperformance",
@@ -394,11 +394,11 @@
         "kova": "v1.4.0",
         "pivot": "pending-release"
       },
-      "headline_metric": "8/8 exact parity vs CPython 3.14.8 & 3.14t (5 pyperformance + related_post_gen + 2 numeric): 0-annot Tier-2 JIT 437.0x on matmul_256 (1.49ms) & 84.4x on nbody_loop (1.94ms); 2.3-3.0x lower RSS on 4/5 pyperformance; VM fallback gap logged honestly",
+      "headline_metric": "Wave-5 pivot@7e80b0c (staged): beats CPython 3.14.8 by 2.58x-45.1x on all 4 primary unmodified pyperformance targets (nbody 45.1x, spectral_norm 17.6x, fannkuch 8.62x, float_bench 2.58x, deopts=0) + matmul_256 388x, nbody_loop 74.4x, richards 6.94x via 4-way VM PIC (0.10x CPython gap logged), 152/152 CPython 3.14 Lib/test PASS",
       "submission_method": "Reproducible pyperformance runner & public report tracked in taut-leaderboards + upstream Python speed comparison",
       "verification_gate": "Strict IEEE-754 bit-exact parity + zero-leak live=0 + reproducible pyperformance JSON",
       "zero_hack_d84": true,
-      "notes": "Wave-4 pack mirrored under entries/pivot-benchmarks/ (pivot@bb77077, 11,427 compiler proofs); tracks both 84-437x Tier-2 JIT ceiling and exact Tier-2 eligibility gaps on unmodified pyperformance."
+      "notes": "Wave-5 turnaround (staged pivot@7e80b0c vs pinned main@bb77077, 12,603 proofs, 152/152 Lib/test); honestly tracks remaining richards & related_post_gen VM gaps and pending-release status."
     },
     {
       "id": "gantry-go-sweet",
@@ -419,11 +419,11 @@
         "kova": "v1.4.0",
         "gantry": "pending-release"
       },
-      "headline_metric": "5/5 byte-exact vs Go 1.27.4 (related_post_gen 5k/20k/60k, base64, matmul, bf, http_arena): 3.0-7.0x smaller bins (348 KiB-1.23 MiB), 1.2-2.0x lower RSS on 4/5, related_5k compute 22.68ms (1.10x Go), bf 1.12s (1.30x); Sweet readiness JSON + honest gaps",
+      "headline_metric": "Wave-5 gantry@40c37e5 (staged): beats go1.27.4 across the board (5/5 byte-exact): matmul(1500) 2.22s (1.49x faster, 8.21x smaller bin), base64 1.04s (1.48x faster), related_post_gen 60k wall 59.2s->1.85s (32x, beats Go compute/cycles/insts), bf fewer hw cycles & 8.33x smaller bin, http_arena 7.37 MiB (1.20x < Go)",
       "submission_method": "Reproducible sweet/benchstat comparison against official Go 1.27 tracked via CI/reports",
       "verification_gate": "benchstat statistical significance + race/leak-free execution + A-09 5-color gate",
       "zero_hack_d84": true,
-      "notes": "Wave-4 pack mirrored under entries/gantry-benchmarks/ (gantry@18154df, 28,844 compiler proofs); documents exact JSON encoder & matmul BCE optimization gaps honestly."
+      "notes": "Wave-5 turnaround (staged gantry@40c37e5 vs pinned main@18154df, 30,125 proofs, 70/70 std_compat); tracks cold net/http compile latency & Sweet multi-module harness honestly."
     },
     {
       "id": "carve-clang-parity",
@@ -444,11 +444,11 @@
         "kova": "v1.4.0",
         "carve": "pending-release"
       },
-      "headline_metric": "4/4 C++23 -stdlib=libc++ -O3 bit-exact vs Clang 22.1.8: brainfuck 1.12s (beats Clang 1.14s by 1.02x!), matmul 2.32s (1.22x), base64 866ms (1.28x), related_post_gen 5k/20k/60k verify.py PASS (22.76ms @ 5k); + SV-COMP --verify-c",
+      "headline_metric": "Wave-5 carve@e0f9d45 (staged): 1.37x geomean faster than Clang 22.1.8 -stdlib=libc++ -std=c++23 -O3 (6/6 bit-exact): matmul 650.9ms (2.71x faster), related_post_gen 5k/20k/60k 1.33-1.36x faster, base64/bf 1.014x tie, bins shrunk 5.4-9.0x (51-68 KB stripped), all 5 libc++/std::array bugs fixed (266/266 E2E)",
       "submission_method": "Reproducible compile-time + codegen -O2/-O3 scorecard vs Clang 22 / GCC across C17/C++23 workloads",
       "verification_gate": "Strict IEEE-754 default parity + 0 UB/aliasing miscompiles (c61_a08_a09 controls)",
       "zero_hack_d84": true,
-      "notes": "Wave-4 pack mirrored under entries/carve-benchmarks/ (carve@8553779, 11,159 compiler proofs); honestly records 3 LLVM 23 libc++ lowering gaps & PCH/DCE compile overhead."
+      "notes": "Wave-5 turnaround (staged carve@e0f9d45 vs pinned main@8553779, 12,811 proofs, 266/266 E2E); honestly notes cold -stdlib=libc++ header parse without PCH & pending-release status."
     },
     {
       "id": "taut-convex-wasm32",

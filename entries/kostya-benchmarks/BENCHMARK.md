@@ -51,6 +51,20 @@ All measurements below were collected sequentially on an Apple M4 Max (`arm64`, 
 | **Taut (`kova -O3`)** | 11,576.77 | 4.52 | 7.05 | `1431666688` / `1073741824` | **EXACT** |
 | C (`clang -O3`, `test-nolib.c`) | 761.59 | 0.35 | 0.41 | `1431666688` / `1073741824` | Reference |
 
+## Wave-5 Independent Next-Gen Re-Verification (`taut@3f085787 + kova@ad5ff4c`, `--opt O3`)
+
+Sequential Apple M4 Max (`--nice 10`) A/B re-verification of all 4 unmodified entries (`v0.8.0 taut + kova v1.4.0` vs `v0.8.0 taut + kova@ad5ff4c`) plus Pure-Taut Stage-3 `tautc@3f085787 + kova@ad5ff4c` on `matmul(1500)` (`100%` AutoProved, `35.2 KiB` binary):
+
+| Workload | Pinned `v0.8.0 + v1.4.0` | **Next-Gen (`kova@ad5ff4c` / `tautc@3f085787`)** | vs Baseline & C `clang -O3` | Exact Parity |
+|---|---:|---:|---|---|
+| **`matmul(1500)`** (`v0.8.0 taut` + `kova@ad5ff4c`) | 2,658.8 ms min / 3,893.4 ms med | **2,226.4 ms** min / **2,322.5 ms** med (`70.97 MiB` RSS) | **`1.68×` faster med**, **beats C `clang -O3` (`2,732.6 ms`) by `1.18×–1.23×`** & LLVM `-O3` (`2,901.5 ms`) by `1.25×–1.30×`! | **`-287.000333` EXACT** |
+| **`matmul(1500)`** (Pure-Taut Stage-3 `tautc@3f085787 + kova@ad5ff4c`, `35.2 KiB` bin) | 11,903.8 ms min / 18,468.9 ms med (`v0.8.0 tautc`) | **2,374.0 ms** min / **2,559.5 ms** med (`53.31 MiB` RSS) | **`7.22×` faster med (`5.01×` min)** vs `v0.8.0 tautc`, **beats C `clang -O3` & LLVM `-O3`** as a 100% Pure-Taut compiler! | **`-287.000333` EXACT** |
+| **`brainfuck(bench.b)`** (`QUIET=1`, `v0.8.0 taut` + `kova@ad5ff4c`) | 1,311.4 ms min / 1,327.7 ms med | **1,318.3 ms** min / **1,347.6 ms** med (`2.06 MiB` RSS) | Within `3.4%` of C `clang -O3` (`1,275.4 ms`), **`1.96×` faster than LLVM `-O3`** (`2,587.6 ms`) | **`Output checksum: 23280` EXACT** |
+| **`json(524k)`** (`v0.8.0 taut` + `kova@ad5ff4c`) | 774.3 ms min / 815.0 ms med | **766.5 ms** min / **807.9 ms** med (`235.77 MiB` RSS) | `1.01×` faster; bit-exact 14-digit coordinate average | **BIT-EXACT** |
+| **`base64(131K×8192)`** (`v0.8.0 taut` + `kova@ad5ff4c`) | 10,707.8 ms min / 10,908.1 ms med | **10,699.5 ms** min / **10,727.5 ms** med (`4.44 MiB` RSS) | `1.02×`; still bound by `std.encoding.base64` 1-byte push (see roadmap below) | **`1431666688 / 1073741824` EXACT** |
+
+- **Next-Gen `taut@3f085787` `std.simd` & Hardware AES/CLMUL Microbenchmarks** (same Apple M4 Max, standalone `tautc -O3`, 5-run median, exact parity): 16B JSON structural scan (`Bytes.cmpeq_mask16`, 192 MB) **`48.40 ms` vs `240.75 ms` (`4.97×`)**; hardware AES-128 + GHASH (200k blocks, FIPS-197 C.1 / NIST SP 800-38D) **`18.64 ms` vs `225.29 ms` (`12.09×`)**; `Float32x4` FMA packed loop **`27.91 ms` vs `55.02 ms` (`1.97×`)**.
+
 ## Key Engineering Takeaways (`D-84` Compiler & Stdlib Roadmap)
 
 1. **Kova `-O3` beats LLVM `-O3` by 1.46x–1.50x on `brainfuck`** (`1.77 s` vs `2.59 s`, within `1.39x` of C `clang -O3` with `0 unsafe{}` and full bounds/overflow proofs).

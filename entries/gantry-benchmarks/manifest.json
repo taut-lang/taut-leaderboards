@@ -4,6 +4,7 @@
   "subcompiler": "gantry",
   "language": "Go 1.24-1.28",
   "pinned_commit": "18154df",
+  "staged_branch_commit": "40c37e5",
   "baseline": "go1.27.4 darwin/arm64",
   "zero_hack_d84": true,
   "workloads": [
@@ -12,9 +13,13 @@
       "upstream_repo": "zupat/related_post_gen",
       "source": "related_post_gen/main.go",
       "parity": "byte-exact vs go1.27.4 (5k/20k/60k) + verify.py PASS",
-      "gantry_5k_proc_ms": 22.68,
-      "go_5k_proc_ms": 20.55,
-      "gantry_bin_bytes": 1285000,
+      "gantry_5k_proc_ms": 14.37,
+      "go_5k_proc_ms": 13.84,
+      "gantry_60k_proc_ms": 1666.5,
+      "go_60k_proc_ms": 1689.2,
+      "gantry_60k_wall_ms": 1850.2,
+      "gantry_60k_baseline_wall_ms": 59182.2,
+      "gantry_bin_bytes": 676352,
       "go_bin_bytes": 3836450
     },
     {
@@ -22,9 +27,10 @@
       "upstream_repo": "kostya/benchmarks",
       "source": "kostya/base64/main.go",
       "expected_checksum": "1431666688/1073741824",
-      "gantry_wall_ms": 1207.4,
-      "go_wall_ms": 961.1,
-      "gantry_bin_bytes": 627488,
+      "gantry_wall_ms": 1043.8,
+      "gantry_baseline_ms": 1207.4,
+      "go_wall_ms": 1544.6,
+      "gantry_bin_bytes": 564224,
       "go_bin_bytes": 2483026
     },
     {
@@ -32,9 +38,10 @@
       "upstream_repo": "kostya/benchmarks",
       "source": "kostya/matmul/main.go",
       "expected_checksum": "-287.000333",
-      "gantry_wall_ms": 14823.2,
-      "go_wall_ms": 3492.2,
-      "gantry_bin_bytes": 356912,
+      "gantry_wall_ms": 2216.8,
+      "gantry_baseline_ms": 14823.2,
+      "go_wall_ms": 3298.0,
+      "gantry_bin_bytes": 297984,
       "go_bin_bytes": 2447250
     },
     {
@@ -42,9 +49,12 @@
       "upstream_repo": "kostya/benchmarks",
       "source": "kostya/brainfuck/main.go",
       "expected_checksum": "Output checksum: 23280",
-      "gantry_wall_ms": 1124.0,
-      "go_wall_ms": 861.6,
-      "gantry_bin_bytes": 356880,
+      "gantry_wall_ms": 804.4,
+      "gantry_baseline_ms": 1124.0,
+      "go_wall_ms": 779.5,
+      "gantry_cycles_b": 2.801,
+      "go_cycles_b": 2.872,
+      "gantry_bin_bytes": 297984,
       "go_bin_bytes": 2482626
     },
     {
@@ -53,7 +63,9 @@
       "source": "http_arena/main.go",
       "expected_checksum": "HTTP_ARENA_GANTRY_SELFTEST_OK",
       "live_loopback_verified": true,
-      "gantry_rss_mib": 5.75,
+      "gantry_bin_bytes": 7724952,
+      "go_bin_bytes": 9275138,
+      "gantry_rss_mib": 5.83,
       "go_rss_mib": 10.38
     }
   ],

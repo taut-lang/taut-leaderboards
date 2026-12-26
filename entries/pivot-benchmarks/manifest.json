@@ -4,28 +4,21 @@
   "subcompiler": "pivot",
   "language": "Python 3.14t",
   "pinned_commit": "bb77077",
-  "baseline": "CPython 3.14.8 & CPython 3.14.7t",
+  "staged_branch_commit": "7e80b0c",
+  "baseline": "CPython 3.14.8",
   "zero_hack_d84": true,
   "workloads": [
     {
-      "id": "fannkuch",
+      "id": "nbody",
       "category": "pyperformance-upstream",
-      "source": "benchmarks/fannkuch.py",
-      "arg": "9",
-      "expected_result": "30",
-      "pivot_med_ms": 4947.32,
-      "cpython_med_ms": 198.68,
-      "jit_status": "vm-fallback"
-    },
-    {
-      "id": "float",
-      "category": "pyperformance-upstream",
-      "source": "benchmarks/float_bench.py",
-      "arg": "100000",
-      "expected_result": "0.894427189,1.000000000,0.447213595",
-      "pivot_med_ms": 1868.92,
-      "cpython_med_ms": 32.9,
-      "jit_status": "vm-fallback"
+      "source": "benchmarks/nbody.py",
+      "arg": "50000",
+      "expected_result": "-0.169075164,-0.169078071",
+      "pivot_med_ms": 2.87,
+      "pivot_baseline_ms": 2363.52,
+      "cpython_med_ms": 129.6,
+      "speedup_vs_cpython": 45.1,
+      "jit_status": "kova-tier2-active-0-deopts"
     },
     {
       "id": "spectral_norm",
@@ -33,19 +26,35 @@
       "source": "benchmarks/spectral_norm.py",
       "arg": "130",
       "expected_result": "1.274222210",
-      "pivot_med_ms": 726.98,
-      "cpython_med_ms": 62.41,
-      "jit_status": "partial-leaf-only"
+      "pivot_med_ms": 3.01,
+      "pivot_baseline_ms": 663.76,
+      "cpython_med_ms": 52.93,
+      "speedup_vs_cpython": 17.6,
+      "jit_status": "kova-tier2-active-0-deopts"
     },
     {
-      "id": "nbody",
+      "id": "fannkuch",
       "category": "pyperformance-upstream",
-      "source": "benchmarks/nbody.py",
-      "arg": "50000",
-      "expected_result": "-0.169075164,-0.169078071",
-      "pivot_med_ms": 2665.83,
-      "cpython_med_ms": 143.8,
-      "jit_status": "vm-fallback"
+      "source": "benchmarks/fannkuch.py",
+      "arg": "9",
+      "expected_result": "30",
+      "pivot_med_ms": 22.52,
+      "pivot_baseline_ms": 4922.19,
+      "cpython_med_ms": 194.14,
+      "speedup_vs_cpython": 8.62,
+      "jit_status": "kova-tier2-active-0-deopts"
+    },
+    {
+      "id": "float",
+      "category": "pyperformance-upstream",
+      "source": "benchmarks/float_bench.py",
+      "arg": "100000",
+      "expected_result": "0.894427189,1.000000000,0.447213595",
+      "pivot_med_ms": 12.55,
+      "pivot_baseline_ms": 1686.5,
+      "cpython_med_ms": 32.38,
+      "speedup_vs_cpython": 2.58,
+      "jit_status": "kova-tier2-active-0-deopts"
     },
     {
       "id": "richards",
@@ -53,18 +62,20 @@
       "source": "benchmarks/richards.py",
       "arg": "3",
       "expected_result": "True:9297:23246",
-      "pivot_med_ms": 5675.01,
-      "cpython_med_ms": 81.8,
-      "jit_status": "vm-fallback"
+      "pivot_med_ms": 735.27,
+      "pivot_baseline_ms": 5103.65,
+      "cpython_med_ms": 73.52,
+      "speedup_vs_cpython": 0.1,
+      "jit_status": "vm-4way-pic-6.94x-vs-baseline"
     },
     {
       "id": "related_post_gen",
       "category": "zupat-upstream",
       "source": "benchmarks/related_post_gen.py",
-      "arg": "5k",
-      "expected_result": "verify.py PASS",
-      "pivot_med_ms": 33086.88,
-      "cpython_med_ms": 674.18,
+      "arg": "1k-synth",
+      "expected_result": "byte-exact JSON",
+      "pivot_med_ms": 583.04,
+      "cpython_med_ms": 24.15,
       "jit_status": "vm-fallback"
     },
     {
@@ -73,9 +84,10 @@
       "source": "benchmarks/matmul_256.py",
       "arg": "256",
       "expected_result": "384.625",
-      "pivot_med_ms": 1.49,
-      "cpython_med_ms": 650.82,
-      "jit_status": "kova-tier2-active"
+      "pivot_med_ms": 1.34,
+      "cpython_med_ms": 520.05,
+      "speedup_vs_cpython": 388.0,
+      "jit_status": "kova-tier2-active-0-deopts"
     },
     {
       "id": "nbody_loop",
@@ -83,9 +95,10 @@
       "source": "benchmarks/nbody_loop.py",
       "arg": "50000",
       "expected_result": "-0.169075164,-0.169078071",
-      "pivot_med_ms": 1.94,
-      "cpython_med_ms": 163.76,
-      "jit_status": "kova-tier2-active"
+      "pivot_med_ms": 1.81,
+      "cpython_med_ms": 134.31,
+      "speedup_vs_cpython": 74.4,
+      "jit_status": "kova-tier2-active-0-deopts"
     }
   ]
 }

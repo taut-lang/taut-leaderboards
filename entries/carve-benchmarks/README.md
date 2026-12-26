@@ -1,6 +1,6 @@
-# `carve` (C++23 & C17 Verifier) — Wave-4 Sub-Compiler Leaderboard Pack
+# `carve` (C++23 & C17 Verifier) — Sub-Compiler Leaderboard Pack
 
-Upstream-aligned, reproducible **C++23 & SV-COMP 2027** benchmark pack for [`taut-lang/carve`](https://github.com/taut-lang/carve) (`carve` / `carve++`) — a formally verified standalone ISO C89–C23 and ISO C++98–C++26 compiler written in **100% Pure Taut + Kova** (zero LLVM dependencies, `11,159` Taut proofs verified).
+Upstream-aligned, reproducible **C++23 & SV-COMP 2027** benchmark pack for [`taut-lang/carve`](https://github.com/taut-lang/carve) (`carve` / `carve++`) — a formally verified standalone ISO C89–C23 and ISO C++98–C++26 compiler written in **100% Pure Taut + Kova** (zero LLVM dependencies, `12,811` unit-test proofs / `11,724` build proofs verified).
 
 ## Included Upstream-Aligned Workloads (`D-84` Zero-Benchmark-Hack)
 
@@ -21,16 +21,16 @@ Upstream-aligned, reproducible **C++23 & SV-COMP 2027** benchmark pack for [`tau
 
 - **Taut**: `v0.8.0` (SHA-256 verified)
 - **Kova**: `v1.4.0` (SHA-256 verified)
-- **Carve**: `main@8553779` (`11,159` compiler proofs verified; `pending-release` for multi-platform GitHub Release tarball)
+- **Carve**: pinned `main@8553779`; Wave-5 staged branch `perf/leaderboard-beat-clang-and-libcxx-fixes@e0f9d45` (`12,811` proofs, `266/266` E2E, `pending-release` for multi-platform GitHub Release tarball)
 
-## Headline Measured Results (Apple M4 Max vs Homebrew Clang 22.1.8 `-O3`)
+## Headline Measured Results (Apple M4 Max: Wave-5 `carve@e0f9d45` vs Homebrew Clang 22.1.8 `-O3`)
 
-See [`RESULTS.md`](RESULTS.md) for the complete apples-to-apples tables (compile speed, runtime min/median, peak RSS, binary size, exact checksums, `--verify-c` transcripts, and honest LLVM 23 `libc++` gaps discovered during testing).
+See [`RESULTS.md`](RESULTS.md) for the complete before-vs-after tables, binary sizes, peak RSS, exact checksums, `--verify-c` transcripts, all 5 fixed `libc++`/C++23 bugs, and honest remaining gaps (cold PCH parse).
 
-- **`kostya/brainfuck (bench.b)`**: **`carve++ -O3` = `1,119.6 ms`** median (`min 1,115.0 ms`) — **beats `clang++ 22.1.8 -O3` (`1,141.3 ms`) by `1.02x`**, exact `Output checksum: 23280`.
-- **`kostya/matmul (1500)`**: **`carve++ -O3` = `2,321.9 ms`** vs `clang++ -O3` `1,908.9 ms` (`1.22x`), exact `-287.000333`.
-- **`kostya/base64`**: **`carve++ -O3` = `865.9 ms`** (`0.34 s` enc / `0.52 s` dec) vs `clang++ -O3` `678.3 ms` (`1.28x`), exact `1431666688 / 1073741824`.
-- **`zupat/related_post_gen` (`5k` / `20k` / `60k`)**: `verify.py` **PASS** & **100% bit-exact JSON** vs `clang++ -O3` (`22.76 ms` / `345.59 ms` / `3,127.87 ms` compute vs Clang `13.50 ms` / `208.68 ms` / `1,866.05 ms`, lower RSS at `20k`: `21.81 MiB` vs `21.95 MiB`).
+- **1.37× Geomean Faster Than Clang 22.1.8 `-stdlib=libc++ -std=c++23 -O3`** across all 6 timed runs (`0.731×` ratio, `6/6` bit-exact), with binaries shrunk **`5.4×–9.0×`** to **`51.1–68.3 KiB`** stripped!
+- **`kostya/matmul (1500)`**: **`650.9 ms`** vs Clang `1,762.8 ms` (**`2.71×` faster**, strict IEEE-754 `-287.000333`, `51.1 KiB` stripped).
+- **`zupat/related_post_gen` (`5k` / `20k` / `60k`)**: **`10.42 ms` / `152.11 ms` / `1,249.67 ms`** vs Clang `13.81 ms` / `202.09 ms` / `1,703.38 ms` (**`1.33×–1.36×` faster** across all 3 scales, `verify.py` PASS & bit-exact JSON, `68.3 KiB` stripped, lower RSS at 60k: `60.44` vs `60.94 MiB`).
+- **`kostya/base64` & `kostya/brainfuck`**: **`536.2 ms`** vs `528.6 ms` and **`1,014.1 ms`** vs `1,000.2 ms` (`1.014×` dead-even tie including non-shared-cache `libc++` dyld launch overhead; exact checksums).
 - **`SV-COMP 2027` (`carve --verify-c`)**: `4 PROVED / 1 REFUTED` on `reach_and_overflow.c` (`37.6 ms`), `1 REFUTED` on `-fwrapv --contract` (`26.8 ms`), `1 PROVED / 1 REFUTED` on C++26 P2900 contracts (`136.3 ms`).
 
 ## Local Reproduction

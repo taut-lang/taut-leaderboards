@@ -45,7 +45,7 @@ All full runs executed sequentially under identical process priority (`nice 10`)
 | **`wasmvm` (`--tier 1 --no-cache`)** | `48,851.98` | — | — | `48,851.98` |
 | `Deno 2.9.6` (V8 15.0) | `46,820.13` | — | — | `46,820.13` |
 
-> **Note on Un-Niced Interactive Runs**: Under default interactive priority (`nice 0`), the same `wasmvm@57b6f67` commit reaches **56,094 iter/s** 5-run median (peak **56,898**). Both the `nice 10` apples-to-apples suite above (`55,074` cold / `55,127` warm) and un-niced runs consistently beat Bun JSC OMG, Node.js V8 TurboFan, Wasmtime Cranelift, and Deno V8 on the exact same machine.
+> **Note on Un-Niced Interactive Runs & Wave-5 Confirmation (`wasmvm@a2ecc28`)**: Under default interactive priority (`nice 0`), `wasmvm@57b6f67` reaches **56,094 iter/s** 5-run median (peak **56,898**). On the Wave-5 staged branch (`wasmvm@a2ecc28`, `perf/tier2-wasmi-sweep-and-cabi`), 3-run median CoreMark under `--nice 10` (`--wasi --tier 2 --no-cache`) improved **`+34.5%`** over the `7a8fe0d` branch baseline (`40,661.43 -> 54,685.56` iter/s, peak `54,865.58`, exact CRCs `seedcrc=0xe9f5`, `crclist=0xe714`, `crcmatrix=0x1fd7`, `crcstate=0x8e3a`) alongside the new embeddable `libwasmvm.a` (`2.37 MiB`, 14 `@ffi.export` C-ABI symbols). Both Wave-2 (`55,074` cold / `55,127` warm) and Wave-5 (`54,686` cold under `--nice 10`) consistently beat Bun JSC OMG, Node.js V8 TurboFan, Wasmtime Cranelift, and Deno V8 on the exact same machine.
 
 ## Key Engineering Highlights
 
