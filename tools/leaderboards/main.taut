@@ -1,0 +1,70 @@
+// tools/leaderboards/main.taut — 100% Pure-Taut CLI for taut-leaderboards (Zero Python!)
+
+import std.os.args
+import std.os.fs
+import std.os.io
+
+fn load_registry(root_dir Text) Result[Registry, Text] {
+    let path = f"{root_dir}/registry/boards.json"
+    let raw = match fs.read(path) {
+        Ok(s) => s
+        Err(_) => {
+            return Err(f"cannot read registry file: {path}")
+        }
+    }
+    Registry.parse(raw)
+}
+
+pub fn main() Int {
+    let argv = args.program_args()
+    if len(argv) == 0 {
+        io.println("Usage: taut-leaderboards <validate|sync-readme [--check]|monitor [--fail-on-action-needed] [--json-out <path>]>")
+        return 1
+    }
+    let cmd = argv[0]
+    let root_dir = "."
+
+    let reg = match load_registry(root_dir) {
+        Ok(r) => r
+        Err(msg) => {
+            io.eprintln(f"FAIL: {msg}")
+            return 1
+        }
+    }
+
+    if cmd == "validate" {
+        var v = Validator.new(root_dir)
+        return if v.validate_all(reg) { 0 } else { 1 }
+    }
+
+    if cmd == "sync-readme" {
+        var check_only = false
+        var i = 1
+        while i < len(argv) {
+            if argv[i] == "--check" {
+                check_only = true
+            }
+            i += 1
+        }
+        return if sync_readme_file(root_dir, reg, check_only) { 0 } else { 1 }
+    }
+
+    if cmd == "monitor" {
+        var fail_on_action = false
+        var json_out = ""
+        var i = 1
+        while i < len(argv) {
+            if argv[i] == "--fail-on-action-needed" {
+                fail_on_action = true
+            } else if argv[i] == "--json-out" && i + 1 < len(argv) {
+                json_out = argv[i + 1]
+                i += 1
+            }
+            i += 1
+        }
+        return if reg.run_upstream_monitor(fail_on_action, json_out) { 0 } else { 1 }
+    }
+
+    io.eprintln(f"Unknown command: {cmd}")
+    1
+}

@@ -1,35 +1,81 @@
-name: Leaderboards Registry & Entry CI
+name: Leaderboards Registry & Entry CI (100% Pure Taut)
 
 on:
   push:
     branches: [main]
   pull_request:
 
+env:
+  TAUT_VERSION: v0.8.0
+  TAUT_SHA256: 4deaad4f4ade338a5d77393b6798e339063cd21964bdc97d926d6cc718da051b
+  KOVA_VERSION: v1.4.0
+  KOVA_SHA256: b0a845569ebf79c396e69ed32a9b46dbdf3759a6557d23849e8f304b1ec22b47
+
 jobs:
   validate:
-    name: Registry, Mirrors, Firewall & README Sync (Ubuntu)
+    name: Pure-Taut Verify, Test, Registry & README Sync (Ubuntu)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Restore cached Taut + Kova toolchain
+        id: tc-cache
+        uses: actions/cache@v4
         with:
-          python-version: "3.12"
+          path: /tmp/taut-toolchain
+          key: taut-${{ env.TAUT_VERSION }}-kova-${{ env.KOVA_VERSION }}-linux-x86_64
 
-      - name: Install PyYAML for checker YAML validation
-        run: python3 -m pip install --quiet pyyaml
+      - name: Install SHA-256 verified Taut + Kova releases (Zero Python)
+        if: steps.tc-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/taut-toolchain/taut /tmp/taut-toolchain/kova
+          curl -fsSL "https://github.com/taut-lang/taut/releases/download/${TAUT_VERSION}/taut-${TAUT_VERSION}-x86_64-unknown-linux-gnu.tar.gz" -o /tmp/taut.tar.gz
+          echo "${TAUT_SHA256}  /tmp/taut.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/taut.tar.gz --strip-components=1 -C /tmp/taut-toolchain/taut
+          rm -f /tmp/taut.tar.gz
+          curl -fsSL "https://github.com/taut-lang/kova/releases/download/${KOVA_VERSION}/kova-${KOVA_VERSION}-x86_64-unknown-linux-gnu.tar.gz" -o /tmp/kova.tar.gz
+          echo "${KOVA_SHA256}  /tmp/kova.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/kova.tar.gz --strip-components=1 -C /tmp/taut-toolchain/kova
+          rm -f /tmp/kova.tar.gz
 
-      - name: Validate registry schema, entry mirrors, pinned versions & firewall
-        run: python3 scripts/validate_registry.py
+      - name: Configure Pure-Taut environment
+        run: |
+          echo "/tmp/taut-toolchain/taut/bin" >> "$GITHUB_PATH"
+          echo "/tmp/taut-toolchain/kova/bin" >> "$GITHUB_PATH"
+          echo "TAUT_STD_DIR=/tmp/taut-toolchain/taut/share/taut/std" >> "$GITHUB_ENV"
+          echo "KOVA_BIN=/tmp/taut-toolchain/kova/bin/kova" >> "$GITHUB_ENV"
+
+      - name: Verify Zero Python Scripts Policy
+        run: |
+          PY_COUNT=$(git ls-files '*.py' | wc -l | tr -d ' ')
+          if [ "$PY_COUNT" != "0" ]; then
+            echo "FAIL: expected 0 tracked .py files (100% Pure Taut), found $PY_COUNT" >&2
+            git ls-files '*.py' >&2
+            exit 1
+          fi
+          echo "PASS: 0 tracked .py files"
+
+      - name: Format, formally verify, test & build Pure-Taut CLI
+        run: |
+          set -euo pipefail
+          taut fmt --check tools/leaderboards
+          taut check tools/leaderboards/main.taut
+          taut test --backend kova tools/leaderboards/leaderboards_test.taut
+          mkdir -p build
+          taut build --backend kova tools/leaderboards/main.taut -o build/taut-leaderboards
+
+      - name: Validate registry, entry mirrors, sub-compiler coverage & firewall
+        run: ./build/taut-leaderboards validate
 
       - name: Verify README.md is synced with registry/boards.json
-        run: python3 scripts/sync_readme.py --check
+        run: ./build/taut-leaderboards sync-readme --check
 
       - name: Non-blocking upstream PR & release drift snapshot
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 scripts/monitor_upstream.py --json-out monitor_report.json || true
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./build/taut-leaderboards monitor --json-out monitor_report.json || true
 
       - name: Upload monitor snapshot
         if: always()

@@ -1,26 +1,61 @@
-name: Daily Upstream Leaderboard Monitor
+name: Daily Upstream Leaderboard Monitor (100% Pure Taut)
 
 on:
   schedule:
     - cron: "30 1 * * *"
   workflow_dispatch:
 
+env:
+  TAUT_VERSION: v0.8.0
+  TAUT_SHA256: 4deaad4f4ade338a5d77393b6798e339063cd21964bdc97d926d6cc718da051b
+  KOVA_VERSION: v1.4.0
+  KOVA_SHA256: b0a845569ebf79c396e69ed32a9b46dbdf3759a6557d23849e8f304b1ec22b47
+
 jobs:
   monitor:
-    name: Monitor Submitted PRs, Upstream Repos & Release Drift (Ubuntu)
+    name: Pure-Taut Daily Upstream PR, Archival & Release Drift Monitor (Ubuntu)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Restore cached Taut + Kova toolchain
+        id: tc-cache
+        uses: actions/cache@v4
         with:
-          python-version: "3.12"
+          path: /tmp/taut-toolchain
+          key: taut-${{ env.TAUT_VERSION }}-kova-${{ env.KOVA_VERSION }}-linux-x86_64
 
-      - name: Run strict upstream PR & archival monitor
+      - name: Install SHA-256 verified Taut + Kova releases
+        if: steps.tc-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/taut-toolchain/taut /tmp/taut-toolchain/kova
+          curl -fsSL "https://github.com/taut-lang/taut/releases/download/${TAUT_VERSION}/taut-${TAUT_VERSION}-x86_64-unknown-linux-gnu.tar.gz" -o /tmp/taut.tar.gz
+          echo "${TAUT_SHA256}  /tmp/taut.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/taut.tar.gz --strip-components=1 -C /tmp/taut-toolchain/taut
+          rm -f /tmp/taut.tar.gz
+          curl -fsSL "https://github.com/taut-lang/kova/releases/download/${KOVA_VERSION}/kova-${KOVA_VERSION}-x86_64-unknown-linux-gnu.tar.gz" -o /tmp/kova.tar.gz
+          echo "${KOVA_SHA256}  /tmp/kova.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/kova.tar.gz --strip-components=1 -C /tmp/taut-toolchain/kova
+          rm -f /tmp/kova.tar.gz
+
+      - name: Configure Pure-Taut environment
+        run: |
+          echo "/tmp/taut-toolchain/taut/bin" >> "$GITHUB_PATH"
+          echo "/tmp/taut-toolchain/kova/bin" >> "$GITHUB_PATH"
+          echo "TAUT_STD_DIR=/tmp/taut-toolchain/taut/share/taut/std" >> "$GITHUB_ENV"
+          echo "KOVA_BIN=/tmp/taut-toolchain/kova/bin/kova" >> "$GITHUB_ENV"
+
+      - name: Build Pure-Taut monitor CLI
+        run: |
+          mkdir -p build
+          taut build --backend kova tools/leaderboards/main.taut -o build/taut-leaderboards
+
+      - name: Run strict Pure-Taut upstream PR & archival monitor
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 scripts/monitor_upstream.py --fail-on-action-needed --json-out monitor_report.json
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./build/taut-leaderboards monitor --fail-on-action-needed --json-out monitor_report.json
 
       - name: Upload daily monitor report
         if: always()

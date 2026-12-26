@@ -1,0 +1,261 @@
+// tools/leaderboards/monitor.taut — Live GitHub Upstream Repo, PR & Release Drift Monitor (Pure Taut)
+
+import std.encoding.json
+import std.os.fs
+import std.os.io
+import std.os.process
+import std.text
+
+fn gh_api_json(endpoint Text) Option[json.JsonValue] {
+    let res = process.Process.spawn_capture("gh", ["api", endpoint])
+    if !res.is_ok() {
+        return None
+    }
+    match json.JsonValue.parse(res.stdout) {
+        Ok(v) => Some(v)
+        Err(_) => None
+    }
+}
+
+pure fn list_has(xs List[Text], item Text) Bool {
+    var i = 0
+    while i < len(xs) {
+        if xs[i] == item {
+            return true
+        }
+        i += 1
+    }
+    false
+}
+
+pure fn extract_last_login(arr json.JsonValue) Text {
+    match arr {
+        json.JsonValue.JArr(items) => {
+            let n = len(items)
+            if n == 0 {
+                return "none"
+            }
+            let last = items[n - 1]
+            match last.get("user") {
+                Some(u) => u.get_str("login").unwrap_or("unknown")
+                None => "unknown"
+            }
+        }
+        json.JsonValue.JNull | json.JsonValue.JBool(_) | json.JsonValue.JInt(_) | json.JsonValue.JFloat(_)
+            | json.JsonValue.JStr(_) | json.JsonValue.JObj(_) => "none"
+    }
+}
+
+pure fn extract_arr_len(arr json.JsonValue) Int {
+    match arr {
+        json.JsonValue.JArr(items) => len(items)
+        json.JsonValue.JNull | json.JsonValue.JBool(_) | json.JsonValue.JInt(_) | json.JsonValue.JFloat(_)
+            | json.JsonValue.JStr(_) | json.JsonValue.JObj(_) => 0
+    }
+}
+
+pure fn extract_failed_checks(payload json.JsonValue) List[Text] {
+    var failed List[Text] = []
+    match payload.get("check_runs") {
+        Some(cr) => match cr {
+            json.JsonValue.JArr(items) => {
+                var i = 0
+                while i < len(items) {
+                    let item = items[i]
+                    let conc = item.get_str("conclusion").unwrap_or("")
+                    if conc.match("failure" | "timed_out" | "cancelled") {
+                        let cname = item.get_str("name").unwrap_or("unnamed")
+                        failed.push(cname)
+                    }
+                    i += 1
+                }
+            }
+            json.JsonValue.JNull | json.JsonValue.JBool(_) | json.JsonValue.JInt(_) | json.JsonValue.JFloat(_)
+                | json.JsonValue.JStr(_) | json.JsonValue.JObj(_) => {}
+        }
+        None => {}
+    }
+    failed
+}
+
+impl Registry {
+    pub fn run_upstream_monitor(self, fail_on_action Bool, json_out Text) Bool {
+        let reg = self
+        var seen_repos List[Text] = []
+        var actions List[Text] = []
+        var repo_reports = json.JsonValue.array()
+        var pr_reports = json.JsonValue.array()
+        var drift_reports = json.JsonValue.array()
+
+        // 1. Verify all active GitHub target repos are unarchived
+        var i = 0
+        while i < len(reg.boards) {
+            let b = reg.boards[i]
+            if b.upstream_host == UpstreamHost.Github && !list_has(seen_repos, b.upstream_repo) {
+                seen_repos.push(b.upstream_repo)
+                match gh_api_json(f"repos/{b.upstream_repo}") {
+                    Some(v) => {
+                        let stars = v.get_int("stargazers_count").unwrap_or(0)
+                        let archived = v.get_bool("archived").unwrap_or(false)
+                        let pushed_full = v.get_str("pushed_at").unwrap_or("")
+                        let pushed = if pushed_full.len() >= 10 { pushed_full.slice(0, 10) } else { pushed_full }
+                        io.println(f"  [REPO] {b.upstream_repo}: stars={stars} pushed={pushed} archived={archived}")
+                        var entry = json.JsonValue.object()
+                        entry.put("repo", json.JsonValue.JStr(b.upstream_repo))
+                        entry.put("stars", json.JsonValue.JInt(stars))
+                        entry.put("pushed_at", json.JsonValue.JStr(pushed))
+                        entry.put("archived", json.JsonValue.JBool(archived))
+                        repo_reports.append(entry)
+                        if archived {
+                            actions.push(f"Upstream target {b.upstream_repo} has been ARCHIVED")
+                        }
+                    }
+                    None => io.println(f"  [WARN] {b.upstream_repo}: gh api query failed")
+                }
+            }
+            i += 1
+        }
+
+        // 2. Audit all live submitted/merged PRs
+        var j = 0
+        while j < len(reg.boards) {
+            let b = reg.boards[j]
+            if b.status.is_live_submission() && !b.pr_repo.is_empty() && b.pr_number > 0 {
+                match gh_api_json(f"repos/{b.pr_repo}/pulls/{b.pr_number}") {
+                    Some(pr) => {
+                        let state = pr.get_str("state").unwrap_or("unknown")
+                        let merged = pr.get_bool("merged").unwrap_or(false)
+                        let mergeable_opt = pr.get_bool("mergeable")
+                        let head_sha = match pr.get("head") {
+                            Some(h) => h.get_str("sha").unwrap_or("")
+                            None => ""
+                        }
+                        let rev_json = gh_api_json(f"repos/{b.pr_repo}/pulls/{b.pr_number}/reviews")
+                        .unwrap_or(json.JsonValue.array())
+                        let cmt_json = gh_api_json(f"repos/{b.pr_repo}/issues/{b.pr_number}/comments")
+                        .unwrap_or(json.JsonValue.array())
+                        let chk_json = if !head_sha.is_empty() {
+                            gh_api_json(f"repos/{b.pr_repo}/commits/{head_sha}/check-runs")
+                            .unwrap_or(json.JsonValue.object())
+                        } else {
+                            json.JsonValue.object()
+                        }
+                        let rev_n = extract_arr_len(rev_json)
+                        let last_rev = extract_last_login(rev_json)
+                        let cmt_n = extract_arr_len(cmt_json)
+                        let last_cmt = extract_last_login(cmt_json)
+                        let failed = extract_failed_checks(chk_json)
+                        let eff_state = if merged { "MERGED" } else { state }
+                        io.println(
+                            f"  [PR]   {b.id} ({b.pr_repo}#{b.pr_number}): state={eff_state} "
+                            ++ f"reviews={rev_n}(last={last_rev}) comments={cmt_n}(last={last_cmt}) failed_checks={len(failed)}"
+                        )
+                        var pr_obj = json.JsonValue.object()
+                        pr_obj.put("board", json.JsonValue.JStr(b.id))
+                        pr_obj.put("pr", json.JsonValue.JStr(f"{b.pr_repo}#{b.pr_number}"))
+                        pr_obj.put("state", json.JsonValue.JStr(eff_state))
+                        pr_obj.put("reviews", json.JsonValue.JInt(rev_n))
+                        pr_obj.put("last_review_user", json.JsonValue.JStr(last_rev))
+                        pr_obj.put("comments", json.JsonValue.JInt(cmt_n))
+                        pr_obj.put("failed_check_count", json.JsonValue.JInt(len(failed)))
+                        pr_reports.append(pr_obj)
+
+                        if merged && b.status != BoardStatus.Merged {
+                            actions.push(f"{b.pr_repo}#{b.pr_number} was MERGED — update registry/boards.json status to 'merged'")
+                        }
+                        if state == "closed" && !merged {
+                            actions.push(f"{b.pr_repo}#{b.pr_number} was CLOSED without merge")
+                        }
+                        match mergeable_opt {
+                            Some(m) => if !m {
+                                actions.push(f"{b.pr_repo}#{b.pr_number} has merge conflicts")
+                            }
+                            None => {}
+                        }
+                        if len(failed) > 0 {
+                            actions.push(f"{b.pr_repo}#{b.pr_number} has {len(failed)} failed check(s)")
+                        }
+                        if last_rev != "none" && last_rev != "cpunion" && last_rev != "github-actions[bot]" {
+                            actions.push(f"{b.pr_repo}#{b.pr_number} latest review is from @{last_rev} — verify reply")
+                        }
+                    }
+                    None => io.println(f"  [WARN] {b.pr_repo}#{b.pr_number}: gh api query failed")
+                }
+            }
+            j += 1
+        }
+
+        // 3. Check latest taut-lang release tags against pinned versions in submitted boards
+        let rel_tools = ["taut", "kova", "taut-lean", "wasmvm", "carve", "gantry", "pivot"]
+        var latest_tags List[Text] = []
+        var r = 0
+        while r < len(rel_tools) {
+            let tool = rel_tools[r]
+            let tag = match gh_api_json(f"repos/taut-lang/{tool}/releases/latest") {
+                Some(v) => v.get_str("tag_name").unwrap_or("")
+                None => ""
+            }
+            if !tag.is_empty() {
+                io.println(f"  [REL]  taut-lang/{tool} latest={tag}")
+            }
+            latest_tags.push(tag)
+            r += 1
+        }
+
+        var b_idx = 0
+        while b_idx < len(reg.boards) {
+            let b = reg.boards[b_idx]
+            if b.status.is_live_submission() {
+                var p = 0
+                while p < len(b.pinned_versions) {
+                    let pin = b.pinned_versions[p]
+                    var t = 0
+                    while t < len(rel_tools) && t < len(latest_tags) {
+                        if rel_tools[t] == pin.tool {
+                            let lt = latest_tags[t]
+                            if !lt.is_empty() && pin.version.starts_with("v") && pin.version != lt {
+                                let msg = f"board '{b.id}' pins {pin.tool}={pin.version}, latest release is {lt}"
+                                io.println(f"  [DRIFT] {msg}")
+                                drift_reports.append(json.JsonValue.JStr(msg))
+                            }
+                        }
+                        t += 1
+                    }
+                    p += 1
+                }
+            }
+            b_idx += 1
+        }
+
+        if !json_out.is_empty() {
+            var act_arr = json.JsonValue.array()
+            var a = 0
+            while a < len(actions) {
+                act_arr.append(json.JsonValue.JStr(actions[a]))
+                a += 1
+            }
+            var report = json.JsonValue.object()
+            report.put("updated_at", json.JsonValue.JStr(reg.updated_at))
+            report.put("upstream_repos", repo_reports)
+            report.put("submitted_prs", pr_reports)
+            report.put("release_drift", drift_reports)
+            report.put("action_needed", act_arr)
+            discard fs.write(json_out, report.stringify() ++ "\n")
+        }
+
+        if len(actions) > 0 {
+            io.println("\nACTION NEEDED:")
+            var a2 = 0
+            while a2 < len(actions) {
+                io.println(f"  * {actions[a2]}")
+                a2 += 1
+            }
+            if fail_on_action {
+                return false
+            }
+        } else {
+            io.println("\nMONITOR SUMMARY (Pure Taut): all active upstreams unarchived and all submitted PRs healthy.")
+        }
+        true
+    }
+}

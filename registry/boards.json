@@ -4,15 +4,15 @@
   "governance": {
     "policy": "D-84 Zero-Benchmark-Hack",
     "rules": [
-      "Idiomatic Taut / sub-compiler code only: zero benchmark-specific compiler flags or input memorization.",
-      "Every submission entry must be mirrored under entries/<id>/ with pinned toolchain versions and reproducible local validation.",
-      "Every submitted PR is monitored daily in CI for upstream review comments, CI regressions, archived repos, and stale release pins."
+      "Idiomatic Taut and standard C++/Go/Python/Wasm entries only: zero benchmark-specific compiler flags or input memorization.",
+      "All repository validation, README generation, and upstream monitoring tooling is written in 100% Pure Taut (zero Python) and formally verified via taut check.",
+      "Every submission entry is mirrored under entries/<id>/ with pinned toolchain versions and monitored daily in CI."
     ]
   },
   "boards": [
     {
       "id": "http-arena",
-      "name": "HttpArena (http-arena.com)",
+      "name": "HttpArena (http-arena.com) — Taut",
       "direction": "systems-web",
       "tier": "submitted",
       "status": "submitted",
@@ -35,7 +35,7 @@
     },
     {
       "id": "lean-kernel-arena",
-      "name": "Lean Kernel Arena (arena.lean-lang.org)",
+      "name": "Lean Kernel Arena (arena.lean-lang.org) — taut-lean",
       "direction": "formal",
       "tier": "submitted",
       "status": "submitted",
@@ -60,7 +60,7 @@
     },
     {
       "id": "web-frameworks",
-      "name": "Web Frameworks Benchmark (the-benchmarker)",
+      "name": "Web Frameworks Benchmark (the-benchmarker) — Taut",
       "direction": "systems-web",
       "tier": "T1",
       "status": "queued",
@@ -83,7 +83,7 @@
     },
     {
       "id": "wasm-coremark",
-      "name": "Wasm CoreMark & Wasmi Benchmarks",
+      "name": "Wasm CoreMark Leaderboard — WasmVM",
       "direction": "subcompilers",
       "tier": "T1",
       "status": "queued",
@@ -99,14 +99,14 @@
         "wasmvm": "pending-release"
       },
       "headline_metric": "CoreMark 56,094 iter/s (beats Wasmtime 50,228, Node V8 52,150, Bun JSC 54,634), 2.67 MiB binary, 82,374/82,374 (100%) Wasm 3.0",
-      "submission_method": "GitHub PR to wasm3/wasm-coremark (+ companion PR to wasmi-labs/wasmi-benchmarks) after merging wasmvm typed-ptr/Tier-2 PR & tagging release",
+      "submission_method": "GitHub PR to wasm3/wasm-coremark (+ companion PR to wasmi-labs/wasmi-benchmarks) after cutting pinned wasmvm release",
       "verification_gate": "Bit-exact CoreMark validation + Sightglass parity + zero-leak release binary",
       "zero_hack_d84": true,
       "notes": "Priority #2 of next wave. Blocked only on merging wasmvm queued PR and cutting a pinned GitHub Release."
     },
     {
       "id": "related-post-gen",
-      "name": "Related Post Gen Multi-Language Benchmark",
+      "name": "Related Post Gen Benchmark — Taut",
       "direction": "viral-pl",
       "tier": "T1",
       "status": "queued",
@@ -153,11 +153,11 @@
     },
     {
       "id": "sv-comp-2027",
-      "name": "SV-COMP 2027 (International Competition on Software Verification)",
+      "name": "SV-COMP 2027 (Software Verification Competition) — Carve",
       "direction": "formal",
       "tier": "T1-formal",
       "status": "planned",
-      "taut_project": "carve (verify-c) + taut",
+      "taut_project": "carve (C/C++ verify-c) + taut",
       "upstream_host": "gitlab",
       "upstream_repo": "sosy-lab/benchmarking/fm-tools",
       "leaderboard_url": "https://sv-comp.sosy-lab.org/",
@@ -166,13 +166,14 @@
       "pr_number": null,
       "entry_dir": null,
       "pinned_versions": {
-        "taut": "v0.8.0"
+        "taut": "v0.8.0",
+        "carve": "main"
       },
       "headline_metric": "Local official sv-benchmarks evaluator: 2,027 tasks scanned, +254 score, 100.00% precision (0 WrongTrue, 0 WrongFalse)",
       "submission_method": "GitLab MR to sosy-lab/benchmarking/fm-tools + BenchExec tool-info module + Witness 2.0 YAML exporter + Zenodo DOI archive",
       "verification_gate": "Witness 2.0 validator acceptance + 0 WrongTrue across ReachSafety/MemSafety/NoOverflows slices",
       "zero_hack_d84": true,
-      "notes": "Flagship academic/industrial formal verification credential."
+      "notes": "Flagship academic/industrial formal verification credential for Carve C/C++ verifier."
     },
     {
       "id": "verifythis",
@@ -198,12 +199,107 @@
       "notes": "Showcases algorithmic loop invariants & automated SMT + Lean 4 replay."
     },
     {
+      "id": "http-arena-gantry",
+      "name": "HttpArena (http-arena.com) — Gantry (Go)",
+      "direction": "subcompilers",
+      "tier": "T1-subcompiler",
+      "status": "planned",
+      "taut_project": "gantry (Go)",
+      "upstream_host": "github",
+      "upstream_repo": "http-arena/HttpArena",
+      "leaderboard_url": "https://http-arena.com/",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "gantry": "main"
+      },
+      "headline_metric": "Standard Go HTTP server compiled natively via Gantry (zero Go toolchain, zero LLVM, 36-246 KB binaries) head-to-head vs official Go 1.27",
+      "submission_method": "GitHub PR adding go-gantry framework entry (Dockerfile compiling standard Go net/http server with Gantry)",
+      "verification_gate": "Http11Probe 100% + zero race/leak + Docker gcannon verification",
+      "zero_hack_d84": true,
+      "notes": "Direct public leaderboard showcase of Gantry compiling standard Go code."
+    },
+    {
+      "id": "related-post-gen-subcompilers",
+      "name": "Related Post Gen — Carve (C++), Gantry (Go) & Pivot (Python)",
+      "direction": "subcompilers",
+      "tier": "T1-subcompiler",
+      "status": "planned",
+      "taut_project": "carve (C++) + gantry (Go) + pivot (Python)",
+      "upstream_host": "github",
+      "upstream_repo": "zupat/related_post_gen",
+      "leaderboard_url": "https://github.com/zupat/related_post_gen",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "carve": "main",
+        "gantry": "main",
+        "pivot": "main"
+      },
+      "headline_metric": "Compiles/runs upstream C++, Go, and Python entries directly via Carve, Gantry, and Pivot head-to-head vs Clang/GCC, Go 1.27, and CPython/PyPy",
+      "submission_method": "GitHub PR adding cpp_carve, go_gantry, and python_pivot runner variants reusing upstream C++/Go/Python sources",
+      "verification_gate": "Bit-exact JSON output match on 5k/20k/60k datasets across all 3 sub-compilers",
+      "zero_hack_d84": true,
+      "notes": "High-leverage single PR proving C++ (carve), Go (gantry), and Python (pivot) on a real-world multi-language leaderboard."
+    },
+    {
+      "id": "web-frameworks-gantry-carve",
+      "name": "Web Frameworks Benchmark — Gantry (Go) & Carve (C++)",
+      "direction": "subcompilers",
+      "tier": "T2-subcompiler",
+      "status": "planned",
+      "taut_project": "gantry (Go) + carve (C++)",
+      "upstream_host": "github",
+      "upstream_repo": "the-benchmarker/web-frameworks",
+      "leaderboard_url": "https://web-frameworks-benchmark.vercel.app/",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "gantry": "main",
+        "carve": "main"
+      },
+      "headline_metric": "Native Go (Gantry) and C++23 (Carve) HTTP servers competing directly against official Go and Clang/GCC entries",
+      "submission_method": "GitHub PR adding go/gantry and cpp/carve entries with pinned release Dockerfiles",
+      "verification_gate": "Upstream spec verification + zero-hack D-84 audit",
+      "zero_hack_d84": true,
+      "notes": "Follow-on after web-frameworks Taut submission lands."
+    },
+    {
+      "id": "wasmi-sightglass-wasmvm",
+      "name": "Wasmi Benchmarks & Sightglass — WasmVM",
+      "direction": "subcompilers",
+      "tier": "T2-subcompiler",
+      "status": "planned",
+      "taut_project": "wasmvm",
+      "upstream_host": "github",
+      "upstream_repo": "wasmi-labs/wasmi-benchmarks",
+      "leaderboard_url": "https://github.com/wasmi-labs/wasmi-benchmarks",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "wasmvm": "pending-release"
+      },
+      "headline_metric": "Sightglass 1.38-1.89x faster than Wasmtime; 12/12 official Wasm 3.0 + WASI P1/P2/P3 spec suites (82,374/82,374 = 100%)",
+      "submission_method": "GitHub PR adding wasmvm engine runner + Sightglass reproducible scorecard",
+      "verification_gate": "100% proposal compatibility matrix + compile/instantiate/exec split timings",
+      "zero_hack_d84": true,
+      "notes": "Complements wasm-coremark with full Wasm proposal compatibility and compile-vs-exec breakdown."
+    },
+    {
       "id": "kostya-benchmarks",
-      "name": "Kostya Benchmarks (Cross-Language Compute)",
+      "name": "Kostya Benchmarks — Taut, Carve (C++), Gantry (Go) & Pivot (Python)",
       "direction": "viral-pl",
       "tier": "T2-viral",
       "status": "planned",
-      "taut_project": "taut + kova",
+      "taut_project": "taut + carve (C++) + gantry (Go) + pivot (Python)",
       "upstream_host": "github",
       "upstream_repo": "kostya/benchmarks",
       "leaderboard_url": "https://github.com/kostya/benchmarks",
@@ -215,19 +311,19 @@
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
-      "headline_metric": "Target: C/Rust-parity throughput across Base64, JSON, Matmul, Brainfuck, Havlak with 0 unsafe{} & formal BCE",
-      "submission_method": "GitHub PR adding idiomatic .taut implementations across benchmark suite",
-      "verification_gate": "Exact checksum/output parity vs reference C/Rust entries under D-84 rules",
+      "headline_metric": "Classic compute suite (Base64, JSON, Matmul, Brainfuck, Havlak) comparing Taut + Carve/Gantry/Pivot against C/Rust/Zig/Go/Python",
+      "submission_method": "GitHub PR adding idiomatic .taut suite + compiler/runtime targets for Carve C++, Gantry Go, Pivot Python",
+      "verification_gate": "Exact checksum/output parity vs reference entries under D-84 rules",
       "zero_hack_d84": true,
       "notes": "Classic high-visibility multi-language repo (2.9k+ stars, active in late 2026)."
     },
     {
       "id": "bddicken-languages",
-      "name": "Languages Benchmark (bddicken / benjdd.com)",
+      "name": "Languages Benchmark (benjdd.com) — Taut, Carve, Gantry & Pivot",
       "direction": "viral-pl",
       "tier": "T2-viral",
       "status": "planned",
-      "taut_project": "taut + kova",
+      "taut_project": "taut + carve (C++) + gantry (Go) + pivot (Python)",
       "upstream_host": "github",
       "upstream_repo": "bddicken/languages",
       "leaderboard_url": "https://benjdd.com/languages2",
@@ -239,19 +335,19 @@
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
-      "headline_metric": "Target: Loops, Fibonacci, Levenshtein parity with C/Zig/Rust + zero bounds-check overhead",
-      "submission_method": "GitHub PR adding taut entries conforming to in-process harness",
+      "headline_metric": "Loops, Fibonacci, Levenshtein parity with C/Zig/Rust + direct Carve/Gantry/Pivot comparisons",
+      "submission_method": "GitHub PR adding taut entries + Carve/Gantry/Pivot entries conforming to in-process harness",
       "verification_gate": "Exact output match on Loops / Fibonacci / Levenshtein harness",
       "zero_hack_d84": true,
       "notes": "High social reach across X/HN/Reddit (1.8k+ stars)."
     },
     {
       "id": "pl-benchmarks",
-      "name": "Programming Language Benchmarks (hanabi1224)",
+      "name": "Programming Language Benchmarks (hanabi1224) — Taut & Sub-Compilers",
       "direction": "viral-pl",
       "tier": "T2-viral",
       "status": "planned",
-      "taut_project": "taut + kova",
+      "taut_project": "taut + carve (C++) + gantry (Go) + pivot (Python)",
       "upstream_host": "github",
       "upstream_repo": "hanabi1224/Programming-Language-Benchmarks",
       "leaderboard_url": "https://programming-language-benchmarks.vercel.app/",
@@ -267,15 +363,15 @@
       "submission_method": "GitHub PR adding taut toolchain container + bench.yaml problem implementations",
       "verification_gate": "Upstream dotnet validation tool + container build green",
       "zero_hack_d84": true,
-      "notes": "Clean automated CI pipeline welcoming new languages."
+      "notes": "Clean automated CI pipeline welcoming new languages and alternative compilers/runtimes."
     },
     {
       "id": "pivot-pyperformance",
-      "name": "Python Official pyperformance Suite",
+      "name": "Python Official pyperformance Suite — Pivot",
       "direction": "subcompilers",
       "tier": "T2-subcompiler",
       "status": "planned",
-      "taut_project": "pivot",
+      "taut_project": "pivot (Python)",
       "upstream_host": "github",
       "upstream_repo": "python/pyperformance",
       "leaderboard_url": "https://pyperformance.readthedocs.io/",
@@ -287,18 +383,18 @@
         "pivot": "main"
       },
       "headline_metric": "Strict-IEEE-754 verified Python engine (244 zero-sorry Lean 4 theorems) benchmarked against CPython 3.14t / PyPy",
-      "submission_method": "Reproducible pyperformance runner & public report tracked in taut-leaderboards + community share",
+      "submission_method": "Reproducible pyperformance runner & public report tracked in taut-leaderboards + upstream Python speed comparison",
       "verification_gate": "Strict IEEE-754 bit-exact parity + zero-leak live=0 + reproducible pyperformance JSON",
       "zero_hack_d84": true,
       "notes": "Canonical Python benchmark standard (active Dec 2026)."
     },
     {
       "id": "gantry-go-sweet",
-      "name": "Go Official Sweet & Benchmark Suite",
+      "name": "Go Official Sweet Benchmark Suite — Gantry",
       "direction": "subcompilers",
       "tier": "T2-subcompiler",
       "status": "planned",
-      "taut_project": "gantry",
+      "taut_project": "gantry (Go)",
       "upstream_host": "github",
       "upstream_repo": "golang/benchmarks",
       "leaderboard_url": "https://pkg.go.dev/golang.org/x/benchmarks/sweet",
@@ -317,11 +413,11 @@
     },
     {
       "id": "carve-clang-parity",
-      "name": "Carve C/C++23 vs Clang/GCC Parity Suite",
+      "name": "Carve C/C++23 vs Clang/GCC Parity Suite — Carve",
       "direction": "subcompilers",
       "tier": "T2-subcompiler",
       "status": "planned",
-      "taut_project": "carve",
+      "taut_project": "carve (C/C++23)",
       "upstream_host": "github",
       "upstream_repo": "taut-lang/carve",
       "leaderboard_url": "https://github.com/taut-lang/carve",
@@ -340,7 +436,7 @@
     },
     {
       "id": "taut-convex-wasm32",
-      "name": "Convex 10k-Todo Wasm32 Community Benchmark",
+      "name": "Convex 10k-Todo Wasm32 Community Benchmark — Taut + Kova",
       "direction": "subcompilers",
       "tier": "T2-subcompiler",
       "status": "planned",

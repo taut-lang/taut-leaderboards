@@ -1,0 +1,116 @@
+// tools/leaderboards/leaderboards_test.taut — Unit & Negative-Control Tests (Pure Taut)
+
+import std.os.fs
+
+@test
+fn test_registry_parse_valid_and_subcompiler_coverage() {
+    let Ok(raw) = fs.read("registry/boards.json") else {
+        assert false
+        return
+    }
+    let Ok(reg) = Registry.parse(raw) else {
+        assert false
+        return
+    }
+    assert reg.schema_version == 1
+    assert len(reg.boards) >= 15
+    assert len(reg.archived_exclusions) >= 3
+
+    var v = Validator.new(".")
+    assert v.validate_all(reg)
+
+    let readme = reg.render_readme()
+    assert readme.contains("100% Pure-Taut")
+    assert readme.contains("HttpArena")
+    assert readme.contains("Lean Kernel Arena")
+    assert readme.contains("Wasm CoreMark")
+    assert readme.contains("Carve")
+    assert readme.contains("Gantry")
+    assert readme.contains("Pivot")
+}
+
+@test
+fn test_negative_controls_d84_firewall_and_invalid_schema() {
+    // 1. Rejects non-D84 zero_hack_d84=false
+    let bad_d84 = """
+    {
+      "schema_version": 1,
+      "updated_at": "2026-12-26",
+      "boards": [{
+        "id": "demo-board",
+        "name": "Demo",
+        "direction": "formal",
+        "tier": "T1",
+        "status": "planned",
+        "taut_project": "taut",
+        "upstream_host": "github",
+        "upstream_repo": "org/repo",
+        "leaderboard_url": "https://example.com/",
+        "pr_url": null,
+        "pr_repo": null,
+        "pr_number": null,
+        "entry_dir": null,
+        "pinned_versions": {"taut": "v0.8.0"},
+        "headline_metric": "ok",
+        "submission_method": "pr",
+        "verification_gate": "ci",
+        "zero_hack_d84": false,
+        "notes": "n"
+      }]
+    }
+    """
+    match Registry.parse(bad_d84) {
+        Ok(_) => {
+            assert false
+        }
+        Err(e) => {
+            assert e.contains("D-84")
+        }
+    }
+
+    // 2. Rejects submitted board missing PR number or entry_dir
+    let bad_sub = """
+    {
+      "schema_version": 1,
+      "updated_at": "2026-12-26",
+      "boards": [{
+        "id": "demo-sub",
+        "name": "Demo Sub",
+        "direction": "formal",
+        "tier": "submitted",
+        "status": "submitted",
+        "taut_project": "taut",
+        "upstream_host": "github",
+        "upstream_repo": "org/repo",
+        "leaderboard_url": "https://example.com/",
+        "pr_url": null,
+        "pr_repo": null,
+        "pr_number": null,
+        "entry_dir": null,
+        "pinned_versions": {"taut": "v0.8.0"},
+        "headline_metric": "ok",
+        "submission_method": "pr",
+        "verification_gate": "ci",
+        "zero_hack_d84": true,
+        "notes": "n"
+      }]
+    }
+    """
+    match Registry.parse(bad_sub) {
+        Ok(_) => {
+            assert false
+        }
+        Err(e) => {
+            assert e.contains("pr_url")
+        }
+    }
+
+    // 3. Firewall negative controls (constructed dynamically to stay clean)
+    let leak1 = "see taut-" ++ "comms/STRATEGY.md"
+    assert scan_firewall_text("doc.md", leak1).is_some()
+    let leak2 = "/" ++ "Users/alice/secret"
+    assert scan_firewall_text("doc.md", leak2).is_some()
+    let leak3 = "token=ghp" ++ "_1234567890"
+    assert scan_firewall_text("doc.md", leak3).is_some()
+    assert scan_firewall_text("doc.md", "clean public benchmark entry").is_none()
+}

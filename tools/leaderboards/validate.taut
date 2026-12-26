@@ -1,0 +1,256 @@
+// tools/leaderboards/validate.taut — Schema, Entry Mirror, Coverage & Public Firewall Validator (Pure Taut)
+
+import std.encoding.json
+import std.os.fs
+import std.os.io
+import std.text
+
+pub record Validator {
+    pub root_dir Text
+    pub errors   List[Text]
+}
+
+pure fn contains_str(xs List[Text], needle Text) Bool {
+    var i = 0
+    while i < len(xs) {
+        if xs[i] == needle {
+            return true
+        }
+        i += 1
+    }
+    false
+}
+
+/// Checks a public repository text buffer against private-repo, local-path, and token leak rules.
+/// Patterns are constructed cleanly to avoid self-matching inside this validator module.
+pub pure fn scan_firewall_text(rel_path Text, content Text) Option[Text] {
+    let priv_repo = "taut-" ++ "comms"
+    let mac_home = "/" ++ "Users/"
+    let lin_home = "/" ++ "home/"
+    let tok_classic = "ghp" ++ "_"
+    let tok_fine = "github_pat" ++ "_"
+    if content.to_ascii_lower().contains(priv_repo) {
+        return Some(f"FIREWALL violation in {rel_path}: found private repo reference")
+    }
+    if content.contains(mac_home) {
+        return Some(f"FIREWALL violation in {rel_path}: found local macOS home path")
+    }
+    if content.contains(lin_home) {
+        return Some(f"FIREWALL violation in {rel_path}: found local Linux home path")
+    }
+    if content.contains(tok_classic) || content.contains(tok_fine) {
+        return Some(f"FIREWALL violation in {rel_path}: found GitHub token prefix")
+    }
+    None
+}
+
+pure fn check_yaml_sanity(rel_path Text, raw Text) Option[Text] {
+    let trimmed = raw.trim()
+    if trimmed.is_empty() {
+        return Some(f"empty YAML mirror: {rel_path}")
+    }
+    if !trimmed.contains(":") {
+        return Some(f"invalid YAML mapping (no key: value): {rel_path}")
+    }
+    None
+}
+
+impl Validator {
+    pub pure fn new(root_dir Text) Validator {
+        Validator { root_dir = root_dir, errors = [] }
+    }
+
+    pure fn fail(inout self, msg Text) {
+        self.errors.push(msg)
+    }
+
+    fn collect_files_rec(self, rel_dir Text, inout out List[Text]) {
+        let abs = if rel_dir.is_empty() { self.root_dir } else { f"{self.root_dir}/{rel_dir}" }
+        if !fs.is_dir(abs) {
+            return
+        }
+        let entries = fs.read_dir(abs)
+        var i = 0
+        while i < len(entries) {
+            let name = entries[i]
+            if name != ".git" && name != "build" && name != ".taut-cache" {
+                let rel = if rel_dir.is_empty() { name } else { f"{rel_dir}/{name}" }
+                let full = f"{self.root_dir}/{rel}"
+                if fs.is_dir(full) {
+                    self.collect_files_rec(rel, out)
+                } else if fs.is_file(full) {
+                    out.push(rel)
+                }
+            }
+            i += 1
+        }
+    }
+
+    fn validate_entry_mirror(inout self, b BoardEntry) {
+        if b.entry_dir.is_empty() {
+            return
+        }
+        let abs_dir = f"{self.root_dir}/{b.entry_dir}"
+        if !fs.is_dir(abs_dir) {
+            self.fail(f"board '{b.id}': entry_dir does not exist: {b.entry_dir}")
+            return
+        }
+        var files List[Text] = []
+        self.collect_files_rec(b.entry_dir, files)
+        if len(files) == 0 {
+            self.fail(f"board '{b.id}': entry_dir is empty: {b.entry_dir}")
+            return
+        }
+
+        var dockerfile_txt = ""
+        var yaml_buf = text.TextBuilder.new()
+        var i = 0
+        while i < len(files) {
+            let rel = files[i]
+            let full = f"{self.root_dir}/{rel}"
+            let raw = fs.read(full).unwrap_or("")
+            if rel.ends_with(".json") {
+                match json.JsonValue.parse(raw) {
+                    Ok(_) => {}
+                    Err(e) => self.fail(f"invalid JSON in {rel}: byte {e.pos}: {e.message}")
+                }
+            } else if rel.ends_with(".yaml") || rel.ends_with(".yml") {
+                match check_yaml_sanity(rel, raw) {
+                    Some(err) => self.fail(err)
+                    None => {}
+                }
+                yaml_buf.push("\n")
+                yaml_buf.push(raw)
+            } else if rel.ends_with("/Dockerfile") || rel == "Dockerfile" {
+                if !raw.contains("FROM ") {
+                    self.fail(f"invalid Dockerfile (missing FROM): {rel}")
+                }
+                dockerfile_txt = raw
+            }
+            i += 1
+        }
+        let yaml_txt = yaml_buf.finish()
+
+        var p = 0
+        while p < len(b.pinned_versions) {
+            let pin = b.pinned_versions[p]
+            if pin.version != "main" && pin.version != "pending-release" {
+                if pin.tool == "taut" && !dockerfile_txt.is_empty() && !dockerfile_txt.contains(pin.version) {
+                    self.fail(f"board '{b.id}': Dockerfile missing pinned taut version '{pin.version}'")
+                }
+                if pin.tool == "taut-lean" && !yaml_txt.is_empty() && !yaml_txt.contains(pin.version) {
+                    self.fail(f"board '{b.id}': YAML mirror missing pinned taut-lean rev '{pin.version}'")
+                }
+            }
+            p += 1
+        }
+    }
+
+    pub fn validate_all(inout self, reg Registry) Bool {
+        var seen_ids List[Text] = []
+        var seen_upstreams List[Text] = []
+        var c_web = 0
+        var c_formal = 0
+        var c_viral = 0
+        var c_sub = 0
+        var has_carve = false
+        var has_pivot = false
+        var has_gantry = false
+        var has_wasmvm = false
+        var submitted = 0
+
+        var i = 0
+        while i < len(reg.boards) {
+            let b = reg.boards[i]
+            if contains_str(seen_ids, b.id) {
+                self.fail(f"duplicate board id: '{b.id}'")
+            } else {
+                seen_ids.push(b.id)
+            }
+            seen_upstreams.push(b.upstream_repo.to_ascii_lower())
+            match b.direction {
+                Direction.SystemsWeb => {
+                    c_web += 1
+                }
+                Direction.Formal => {
+                    c_formal += 1
+                }
+                Direction.ViralPl => {
+                    c_viral += 1
+                }
+                Direction.Subcompilers => {
+                    c_sub += 1
+                }
+            }
+            if b.status.is_live_submission() {
+                submitted += 1
+            }
+            let proj_low = b.taut_project.to_ascii_lower()
+            if proj_low.contains("carve") {
+                has_carve = true
+            }
+            if proj_low.contains("pivot") {
+                has_pivot = true
+            }
+            if proj_low.contains("gantry") {
+                has_gantry = true
+            }
+            if proj_low.contains("wasmvm") {
+                has_wasmvm = true
+            }
+            self.validate_entry_mirror(b)
+            i += 1
+        }
+
+        if c_web == 0 || c_formal == 0 || c_viral == 0 || c_sub == 0 {
+            self.fail("registry must cover all 4 directions: systems-web, formal, viral-pl, subcompilers")
+        }
+        if !has_carve || !has_pivot || !has_gantry || !has_wasmvm {
+            self.fail("registry must cover all 4 sub-compilers/runtimes: carve (C++), pivot (Python), gantry (Go), wasmvm")
+        }
+
+        var e = 0
+        while e < len(reg.archived_exclusions) {
+            let ex_repo = reg.archived_exclusions[e].upstream_repo.to_ascii_lower()
+            if contains_str(seen_upstreams, ex_repo) {
+                self.fail(f"archived repo '{ex_repo}' must not appear in active boards")
+            }
+            e += 1
+        }
+
+        // Public/private firewall scan across every tracked text file in repository
+        var all_files List[Text] = []
+        self.collect_files_rec("", all_files)
+        var f = 0
+        while f < len(all_files) {
+            let rel = all_files[f]
+            if rel != "monitor_report.json" {
+                match fs.read(f"{self.root_dir}/{rel}") {
+                    Ok(content) => match scan_firewall_text(rel, content) {
+                        Some(msg) => self.fail(msg)
+                        None => {}
+                    }
+                    Err(_) => {}
+                }
+            }
+            f += 1
+        }
+
+        if len(self.errors) > 0 {
+            io.eprintln("REGISTRY VALIDATION FAILED:")
+            var k = 0
+            while k < len(self.errors) {
+                io.eprintln(f"  - {self.errors[k]}")
+                k += 1
+            }
+            return false
+        }
+
+        io.println(
+            f"REGISTRY VALIDATION PASS (Pure Taut): {len(reg.boards)} boards "
+            ++ f"(submitted/merged={submitted}, web={c_web}, formal={c_formal}, viral={c_viral}, subcompilers={c_sub}), "
+            ++ f"{len(reg.archived_exclusions)} archived exclusions, 0 firewall violations."
+        )
+        true
+    }
+}

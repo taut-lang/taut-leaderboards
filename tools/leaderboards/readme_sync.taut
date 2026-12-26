@@ -1,0 +1,194 @@
+// tools/leaderboards/readme_sync.taut — Deterministic README.md Renderer & Drift Checker (Pure Taut)
+
+import std.os.fs
+import std.os.io
+import std.text
+
+pure fn fmt_board_link(b BoardEntry) Text {
+    f"[{b.name}]({b.leaderboard_url})"
+}
+
+pure fn fmt_pr_or_repo(b BoardEntry) Text {
+    if !b.pr_url.is_empty() {
+        return f"[PR #{b.pr_number}]({b.pr_url})"
+    }
+    match b.upstream_host {
+        UpstreamHost.Github => f"[{b.upstream_repo}](https://github.com/{b.upstream_repo})"
+        UpstreamHost.Gitlab => f"[{b.upstream_repo}](https://gitlab.com/{b.upstream_repo})"
+        UpstreamHost.External => f"`{b.upstream_repo}`"
+    }
+}
+
+pure fn fmt_pins(pins List[PinEntry]) Text {
+    var sb = text.TextBuilder.new()
+    var i = 0
+    while i < len(pins) {
+        if i > 0 {
+            sb.push(", ")
+        }
+        let p = pins[i]
+        let short_v = if p.version.len() == 40 { p.version.slice(0, 10) } else { p.version }
+        sb.push(f"`{p.tool}={short_v}`")
+        i += 1
+    }
+    sb.finish()
+}
+
+pure fn append_table(inout sb text.TextBuilder, rows List[BoardEntry], include_direction Bool) {
+    if include_direction {
+        sb.push("| Board | Direction | Taut Project | Status | Upstream / PR | Pinned | Headline Evidence |\n")
+    } else {
+        sb.push("| Board | Tier | Taut Project | Status | Upstream / PR | Pinned | Headline Evidence |\n")
+    }
+    sb.push("|---|---|---|---|---|---|---|\n")
+    var i = 0
+    while i < len(rows) {
+        let b = rows[i]
+        let col2 = if include_direction { b.direction.label() } else { f"`{b.tier}`" }
+        sb.push(
+            f"| {fmt_board_link(b)} | {col2} | `{b.taut_project}` | {b.status.badge()} | "
+            ++ f"{fmt_pr_or_repo(b)} | {fmt_pins(b.pinned_versions)} | {b.headline_metric} |\n"
+        )
+        i += 1
+    }
+}
+
+impl Registry {
+    pub pure fn render_readme(self) Text {
+        let reg = self
+        var submitted List[BoardEntry] = []
+        var t1_queue List[BoardEntry] = []
+        var formal List[BoardEntry] = []
+        var viral List[BoardEntry] = []
+        var subcomp List[BoardEntry] = []
+
+        var c_web = 0
+        var c_formal = 0
+        var c_viral = 0
+        var c_sub = 0
+        var n_submitted = 0
+        var n_queued = 0
+        var n_planned = 0
+
+        var i = 0
+        while i < len(reg.boards) {
+            let b = reg.boards[i]
+            match b.direction {
+                Direction.SystemsWeb => {
+                    c_web += 1
+                }
+                Direction.Formal => {
+                    c_formal += 1
+                    formal.push(b)
+                }
+                Direction.ViralPl => {
+                    c_viral += 1
+                    viral.push(b)
+                }
+                Direction.Subcompilers => {
+                    c_sub += 1
+                    subcomp.push(b)
+                }
+            }
+            match b.status {
+                BoardStatus.Submitted | BoardStatus.Merged => {
+                    n_submitted += 1
+                    submitted.push(b)
+                }
+                BoardStatus.Queued => {
+                    n_queued += 1
+                }
+                BoardStatus.InProgress => {}
+                BoardStatus.Planned => {
+                    n_planned += 1
+                }
+            }
+            if b.tier == "T1" {
+                t1_queue.push(b)
+            }
+            i += 1
+        }
+
+        var sb = text.TextBuilder.new()
+        sb.push("# `taut-leaderboards` — External Public Leaderboard Operations & CI Tracker\n\n")
+        sb.push("> Auto-generated from [`registry/boards.json`](registry/boards.json) by the **100% Pure-Taut** CLI (`tools/leaderboards/`). Do not edit tables manually.\n\n")
+        sb.push("Central public operations hub managing **Taut** (`taut`, `kova`, `taut-lean`) and sub-compiler/runtime (**C++ `carve`**, **Python `pivot`**, **Go `gantry`**, **Wasm 3.0 `wasmvm`**) submissions across external public leaderboards under strict **`D-84` Zero-Benchmark-Hack** rules.\n\n")
+        sb.push("- **100% Pure-Taut Dogfooding (`0` Python)**: Registry schema validation, `README.md` sync, public/private firewall checks, and daily GitHub API upstream monitoring all run as formally verified Pure-Taut code compiled by `taut v0.8.0` + `kova v1.4.0`.\n")
+        sb.push("- **Companion R&D Repository**: [`taut-lang/taut-arena`](https://github.com/taut-lang/taut-arena) (internal frontier radar, peer baselines, and local benchmark harnesses).\n")
+        sb.push("- **Automated CI Governance** (`ubuntu-latest` only):\n")
+        sb.push("  - [`ci.yml`](.github/workflows/ci.yml): runs `taut fmt --check`, `taut check`, `taut test --backend kova`, builds `taut-leaderboards`, validates [`registry/boards.json`](registry/boards.json) + mirrors + firewall, and checks `README.md` sync on every push/PR.\n")
+        sb.push("  - [`monitor.yml`](.github/workflows/monitor.yml): daily GitHub API audit verifying upstream PR review status, upstream CI checks, repo archival status, and new `taut-lang/*` release drift.\n\n")
+
+        sb.push(f"## Live Portfolio Summary ({reg.updated_at})\n\n")
+        sb.push(
+            f"- **Total Tracked Boards**: **{len(reg.boards)}** (`submitted/merged`: **{n_submitted}**, `queued (T1 next)`: **{n_queued}**, `planned`: **{n_planned}**)\n"
+        )
+        sb.push("- **Balanced Coverage Across All 4 Strategic Directions & All Sub-Compilers**:\n")
+        sb.push(f"  - **Systems & Web**: `{c_web}` boards (`taut`)\n")
+        sb.push(f"  - **Formal Verification**: `{c_formal}` boards (`taut-lean`, `taut`, `carve verify-c`)\n")
+        sb.push(f"  - **Multi-Language / Community Reach**: `{c_viral}` boards (`taut`, `carve`, `gantry`, `pivot`)\n")
+        sb.push(f"  - **Sub-Compilers & Runtimes**: `{c_sub}` boards (`wasmvm`, `carve` C++, `gantry` Go, `pivot` Python, `kova` Wasm32)\n\n")
+
+        sb.push("---\n\n## 1. Live Submitted Leaderboards\n\n")
+        append_table(sb, submitted, true)
+
+        sb.push("\n---\n\n## 2. Immediate T1 Submission Queue (Next 3 PRs)\n\n")
+        append_table(sb, t1_queue, true)
+
+        sb.push("\n---\n\n## 3. Formal Verification Arenas (Core Differentiation)\n\n")
+        append_table(sb, formal, false)
+
+        sb.push("\n---\n\n## 4. High-Reach Multi-Language Arenas (Community Visibility)\n\n")
+        append_table(sb, viral, false)
+
+        sb.push("\n---\n\n## 5. Sub-Compiler & Runtime Suites (`wasmvm`, `carve` C++, `gantry` Go, `pivot` Python, `kova`)\n\n")
+        append_table(sb, subcomp, false)
+
+        sb.push("\n---\n\n## 6. Archived / Closed Leaderboards (Excluded)\n\n")
+        sb.push("| Upstream Repository | Archived Date | Reason Excluded |\n|---|---|---|\n")
+        var e = 0
+        while e < len(reg.archived_exclusions) {
+            let ex = reg.archived_exclusions[e]
+            sb.push(f"| [`{ex.upstream_repo}`](https://github.com/{ex.upstream_repo}) | `{ex.archived_date}` | {ex.reason} |\n")
+            e += 1
+        }
+
+        sb.push("\n---\n\n## Local Verification & Upstream Monitoring (100% Pure Taut)\n\n")
+        sb.push("```bash\n")
+        sb.push("# Verify & test the Pure-Taut tooling itself\n")
+        sb.push("taut fmt --check tools/leaderboards\n")
+        sb.push("taut check tools/leaderboards/main.taut\n")
+        sb.push("taut test --backend kova tools/leaderboards/leaderboards_test.taut\n\n")
+        sb.push("# Build and run registry validation, README sync, and live upstream PR monitor\n")
+        sb.push("taut build --backend kova tools/leaderboards/main.taut -o build/taut-leaderboards\n")
+        sb.push("./build/taut-leaderboards validate\n")
+        sb.push("./build/taut-leaderboards sync-readme --check\n")
+        sb.push("./build/taut-leaderboards monitor\n")
+        sb.push("```\n")
+        sb.finish()
+    }
+}
+
+pub fn sync_readme_file(root_dir Text, reg Registry, check_only Bool) Bool {
+    let readme_path = f"{root_dir}/README.md"
+    let rendered = reg.render_readme()
+    if check_only {
+        let cur = fs.read(readme_path).unwrap_or("")
+        if cur != rendered {
+            io.eprintln("FAIL: README.md is out of sync with registry/boards.json; run `./build/taut-leaderboards sync-readme`")
+            return false
+        }
+        io.println("README SYNC CHECK PASS (Pure Taut)")
+        return true
+    }
+    match fs.write(readme_path, rendered) {
+        Ok(_) => {
+            io.println(f"Wrote README.md ({len(reg.boards)} boards)")
+            true
+        }
+        Err(_) => {
+            io.eprintln("FAIL: could not write README.md")
+            false
+        }
+    }
+}

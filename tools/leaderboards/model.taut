@@ -1,0 +1,391 @@
+// tools/leaderboards/model.taut — Typed Leaderboard Registry Data Model & Parser (100% Pure Taut)
+
+import std.encoding.json
+import std.text
+
+@derive(Eq)
+pub enum Direction {
+    SystemsWeb
+    Formal
+    ViralPl
+    Subcompilers
+}
+
+impl Direction {
+    pub pure fn parse(raw Text) Option[Direction] {
+        match raw {
+            "systems-web" => Some(Direction.SystemsWeb)
+            "formal" => Some(Direction.Formal)
+            "viral-pl" => Some(Direction.ViralPl)
+            "subcompilers" => Some(Direction.Subcompilers)
+            _ => None
+        }
+    }
+
+    pub pure fn key(self) Text {
+        match self {
+            Direction.SystemsWeb => "systems-web"
+            Direction.Formal => "formal"
+            Direction.ViralPl => "viral-pl"
+            Direction.Subcompilers => "subcompilers"
+        }
+    }
+
+    pub pure fn label(self) Text {
+        match self {
+            Direction.SystemsWeb => "Systems & Web"
+            Direction.Formal => "Formal Verification"
+            Direction.ViralPl => "Multi-Language / Community Reach"
+            Direction.Subcompilers => "Sub-Compilers & Runtimes"
+        }
+    }
+}
+
+@derive(Eq)
+pub enum BoardStatus {
+    Merged
+    Submitted
+    InProgress
+    Queued
+    Planned
+}
+
+impl BoardStatus {
+    pub pure fn parse(raw Text) Option[BoardStatus] {
+        match raw {
+            "merged" => Some(BoardStatus.Merged)
+            "submitted" => Some(BoardStatus.Submitted)
+            "in_progress" => Some(BoardStatus.InProgress)
+            "queued" => Some(BoardStatus.Queued)
+            "planned" => Some(BoardStatus.Planned)
+            _ => None
+        }
+    }
+
+    pub pure fn badge(self) Text {
+        match self {
+            BoardStatus.Merged => "✅ Merged"
+            BoardStatus.Submitted => "🟡 Submitted (PR Open)"
+            BoardStatus.InProgress => "🚧 In Progress"
+            BoardStatus.Queued => "🔜 Queued (Next)"
+            BoardStatus.Planned => "📋 Planned"
+        }
+    }
+
+    pub pure fn is_live_submission(self) Bool {
+        match self {
+            BoardStatus.Submitted | BoardStatus.Merged => true
+            BoardStatus.InProgress | BoardStatus.Queued | BoardStatus.Planned => false
+        }
+    }
+}
+
+@derive(Eq)
+pub enum UpstreamHost {
+    Github
+    Gitlab
+    External
+}
+
+impl UpstreamHost {
+    pub pure fn parse(raw Text) Option[UpstreamHost] {
+        match raw {
+            "github" => Some(UpstreamHost.Github)
+            "gitlab" => Some(UpstreamHost.Gitlab)
+            "external" => Some(UpstreamHost.External)
+            _ => None
+        }
+    }
+}
+
+pub record PinEntry {
+    pub tool    Text
+    pub version Text
+}
+
+pub record BoardEntry {
+    pub id                Text
+    pub name              Text
+    pub direction         Direction
+    pub tier              Text
+    pub status            BoardStatus
+    pub taut_project      Text
+    pub upstream_host     UpstreamHost
+    pub upstream_repo     Text
+    pub leaderboard_url   Text
+    pub pr_url            Text
+    pub pr_repo           Text
+    pub pr_number         Int
+    pub entry_dir         Text
+    pub pinned_versions   List[PinEntry]
+    pub headline_metric   Text
+    pub submission_method Text
+    pub verification_gate Text
+    pub zero_hack_d84     Bool
+    pub notes             Text
+}
+
+pub record ArchivedExclusion {
+    pub upstream_repo Text
+    pub archived_date Text
+    pub reason        Text
+}
+
+pub record Registry {
+    pub schema_version      Int
+    pub updated_at          Text
+    pub boards              List[BoardEntry]
+    pub archived_exclusions List[ArchivedExclusion]
+}
+
+pure fn is_valid_tier(tier Text) Bool {
+    match tier {
+        "submitted" | "T1" | "T1-formal" | "T1-subcompiler" | "T2-formal" | "T2-viral" | "T2-subcompiler" => true
+        _ => false
+    }
+}
+
+pure fn is_valid_board_id(id Text) Bool {
+    let n = id.len()
+    if n < 2 || n > 48 {
+        return false
+    }
+    var i = 0
+    while i < n {
+        let b = id.byte_at(i)
+        let is_lower = b >= 97 && b <= 122
+        let is_digit = b >= 48 && b <= 57
+        let is_dash = b == 45
+        if i == 0 && !is_lower && !is_digit {
+            return false
+        }
+        if !is_lower && !is_digit && !is_dash {
+            return false
+        }
+        i += 1
+    }
+    true
+}
+
+pure fn parse_pins(v json.JsonValue, bid Text) Result[List[PinEntry], Text] {
+    match v {
+        json.JsonValue.JObj(_) => {
+            let known_tools = ["taut", "kova", "taut-lean", "wasmvm", "carve", "gantry", "pivot"]
+            var out List[PinEntry] = []
+            var i = 0
+            while i < len(known_tools) {
+                let tool = known_tools[i]
+                match v.get(tool) {
+                    None => {}
+                    Some(pv) => match pv.as_str() {
+                        Some(ver) => {
+                            if ver.is_empty() {
+                                return Err(f"board '{bid}': pinned_versions.{tool} must be non-empty")
+                            }
+                            out.push(PinEntry { tool = tool, version = ver })
+                        }
+                        None => {
+                            return Err(f"board '{bid}': pinned_versions.{tool} must be a string")
+                        }
+                    }
+                }
+                i += 1
+            }
+            if len(out) == 0 {
+                return Err(f"board '{bid}': pinned_versions must declare at least one known tool version")
+            }
+            Ok(out)
+        }
+        json.JsonValue.JNull | json.JsonValue.JBool(_) | json.JsonValue.JInt(_) | json.JsonValue.JFloat(_)
+            | json.JsonValue.JStr(_) | json.JsonValue.JArr(_) => Err(f"board '{bid}': pinned_versions must be an object")
+    }
+}
+
+pure fn req_str(obj json.JsonValue, key Text, ctx Text) Result[Text, Text] {
+    match obj.get_str(key) {
+        Some(s) => {
+            if s.is_empty() {
+                return Err(f"{ctx}: required string '{key}' is empty")
+            }
+            Ok(s)
+        }
+        None => Err(f"{ctx}: missing required string '{key}'")
+    }
+}
+
+pure fn opt_str_or_empty(obj json.JsonValue, key Text, ctx Text) Result[Text, Text] {
+    match obj.get(key) {
+        None => Err(f"{ctx}: missing key '{key}'")
+        Some(v) => match v {
+            json.JsonValue.JNull => Ok("")
+            json.JsonValue.JStr(s) => Ok(s)
+            json.JsonValue.JBool(_) | json.JsonValue.JInt(_) | json.JsonValue.JFloat(_) | json.JsonValue.JArr(_)
+                | json.JsonValue.JObj(_) => Err(f"{ctx}: '{key}' must be string or null")
+        }
+    }
+}
+
+pure fn opt_int_or_zero(obj json.JsonValue, key Text, ctx Text) Result[Int, Text] {
+    match obj.get(key) {
+        None => Err(f"{ctx}: missing key '{key}'")
+        Some(v) => match v {
+            json.JsonValue.JNull => Ok(0)
+            json.JsonValue.JInt(n) => Ok(n)
+            json.JsonValue.JBool(_) | json.JsonValue.JFloat(_) | json.JsonValue.JStr(_) | json.JsonValue.JArr(_)
+                | json.JsonValue.JObj(_) => Err(f"{ctx}: '{key}' must be integer or null")
+        }
+    }
+}
+
+pure fn parse_board(obj json.JsonValue, idx Int) Result[BoardEntry, Text] {
+    let ctx = f"boards[{idx}]"
+    let id = req_str(obj, "id", ctx)?
+    if !is_valid_board_id(id) {
+        return Err(f"{ctx}: invalid board id '{id}'")
+    }
+    let name = req_str(obj, "name", id)?
+    let dir_s = req_str(obj, "direction", id)?
+    let Some(direction) = Direction.parse(dir_s) else {
+        return Err(f"board '{id}': invalid direction '{dir_s}'")
+    }
+    let tier = req_str(obj, "tier", id)?
+    if !is_valid_tier(tier) {
+        return Err(f"board '{id}': invalid tier '{tier}'")
+    }
+    let status_s = req_str(obj, "status", id)?
+    let Some(status) = BoardStatus.parse(status_s) else {
+        return Err(f"board '{id}': invalid status '{status_s}'")
+    }
+    let taut_project = req_str(obj, "taut_project", id)?
+    let host_s = req_str(obj, "upstream_host", id)?
+    let Some(upstream_host) = UpstreamHost.parse(host_s) else {
+        return Err(f"board '{id}': invalid upstream_host '{host_s}'")
+    }
+    let upstream_repo = req_str(obj, "upstream_repo", id)?
+    let leaderboard_url = req_str(obj, "leaderboard_url", id)?
+    if !leaderboard_url.starts_with("https://") {
+        return Err(f"board '{id}': leaderboard_url must start with https://")
+    }
+    let pr_url = opt_str_or_empty(obj, "pr_url", id)?
+    let pr_repo = opt_str_or_empty(obj, "pr_repo", id)?
+    let pr_number = opt_int_or_zero(obj, "pr_number", id)?
+    let entry_dir = opt_str_or_empty(obj, "entry_dir", id)?
+    let Some(pins_val) = obj.get("pinned_versions") else {
+        return Err(f"board '{id}': missing pinned_versions")
+    }
+    let pinned_versions = parse_pins(pins_val, id)?
+    let headline_metric = req_str(obj, "headline_metric", id)?
+    let submission_method = req_str(obj, "submission_method", id)?
+    let verification_gate = req_str(obj, "verification_gate", id)?
+    let Some(zero_hack_d84) = obj.get_bool("zero_hack_d84") else {
+        return Err(f"board '{id}': missing bool 'zero_hack_d84'")
+    }
+    if !zero_hack_d84 {
+        return Err(f"board '{id}': zero_hack_d84 must be true (D-84 compliance)")
+    }
+    let notes = req_str(obj, "notes", id)?
+
+    if status.is_live_submission() {
+        if pr_url.is_empty() || pr_repo.is_empty() || pr_number <= 0 {
+            return Err(f"board '{id}': submitted/merged board requires pr_url, pr_repo, and positive pr_number")
+        }
+        if entry_dir.is_empty() {
+            return Err(f"board '{id}': submitted/merged board requires entry_dir")
+        }
+    }
+
+    Ok(BoardEntry {
+            id = id
+            name = name
+            direction = direction
+            tier = tier
+            status = status
+            taut_project = taut_project
+            upstream_host = upstream_host
+            upstream_repo = upstream_repo
+            leaderboard_url = leaderboard_url
+            pr_url = pr_url
+            pr_repo = pr_repo
+            pr_number = pr_number
+            entry_dir = entry_dir
+            pinned_versions = pinned_versions
+            headline_metric = headline_metric
+            submission_method = submission_method
+            verification_gate = verification_gate
+            zero_hack_d84 = zero_hack_d84
+            notes = notes
+    })
+}
+
+impl Registry {
+    pub pure fn parse(src Text) Result[Registry, Text] {
+        let root = match json.JsonValue.parse(src) {
+            Ok(v) => v
+            Err(e) => {
+                return Err(f"registry JSON parse error at byte {e.pos}: {e.message}")
+            }
+        }
+        let Some(schema_version) = root.get_int("schema_version") else {
+            return Err("missing integer schema_version")
+        }
+        if schema_version != 1 {
+            return Err(f"unsupported schema_version: {schema_version}")
+        }
+        let updated_at = req_str(root, "updated_at", "root")?
+
+        let Some(boards_val) = root.get("boards") else {
+            return Err("missing 'boards' array")
+        }
+        var boards List[BoardEntry] = []
+        match boards_val {
+            json.JsonValue.JArr(items) => {
+                if len(items) == 0 {
+                    return Err("'boards' array must be non-empty")
+                }
+                var i = 0
+                while i < len(items) {
+                    let b = parse_board(items[i], i)?
+                    boards.push(b)
+                    i += 1
+                }
+            }
+            json.JsonValue.JNull | json.JsonValue.JBool(_) | json.JsonValue.JInt(_) | json.JsonValue.JFloat(_)
+                | json.JsonValue.JStr(_) | json.JsonValue.JObj(_) => {
+                return Err("'boards' must be an array")
+            }
+        }
+
+        var exclusions List[ArchivedExclusion] = []
+        match root.get("archived_exclusions") {
+            None => {}
+            Some(ex_val) => match ex_val {
+                json.JsonValue.JArr(items) => {
+                    var j = 0
+                    while j < len(items) {
+                        let ctx = f"archived_exclusions[{j}]"
+                        let repo = req_str(items[j], "upstream_repo", ctx)?
+                        let date = req_str(items[j], "archived_date", ctx)?
+                        let reason = req_str(items[j], "reason", ctx)?
+                        exclusions.push(ArchivedExclusion {
+                                upstream_repo = repo
+                                archived_date = date
+                                reason = reason
+                        })
+                        j += 1
+                    }
+                }
+                json.JsonValue.JNull | json.JsonValue.JBool(_) | json.JsonValue.JInt(_) | json.JsonValue.JFloat(_)
+                    | json.JsonValue.JStr(_) | json.JsonValue.JObj(_) => {
+                    return Err("'archived_exclusions' must be an array")
+                }
+            }
+        }
+
+        Ok(Registry {
+                schema_version = schema_version
+                updated_at = updated_at
+                boards = boards
+                archived_exclusions = exclusions
+        })
+    }
+}

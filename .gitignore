@@ -1,4 +1,4 @@
-__pycache__/
-*.pyc
+build/
+.taut-cache/
 monitor_report.json
 .DS_Store
