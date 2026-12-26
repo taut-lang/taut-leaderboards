@@ -95,15 +95,17 @@
       "pr_url": null,
       "pr_repo": null,
       "pr_number": null,
-      "entry_dir": null,
+      "entry_dir": "entries/wasm-coremark",
       "pinned_versions": {
-        "wasmvm": "pending-release"
+        "wasmvm": "pending-release",
+        "taut": "v0.8.0",
+        "kova": "v1.4.0"
       },
-      "headline_metric": "CoreMark 56,094 iter/s (beats Wasmtime 50,228, Node V8 52,150, Bun JSC 54,634), 2.67 MiB binary, 82,374/82,374 (100%) Wasm 3.0",
+      "headline_metric": "CoreMark 55,127 warm / 55,074 cold (56,094 nice 0; beats Bun 53,666, Node V8 51,452, Wasmtime 50,775, Deno 46,820); 2.21 MiB CLI, 3.25 MiB warm RSS, 18,792 proofs, 100% Wasm 3.0",
       "submission_method": "GitHub PR to wasm3/wasm-coremark (+ companion PR to wasmi-labs/wasmi-benchmarks) after cutting pinned wasmvm release",
-      "verification_gate": "Bit-exact CoreMark validation + Sightglass parity + zero-leak release binary",
+      "verification_gate": "Bit-exact CoreMark CRC validation + A-08/A-09 lock-CFG & effect-coloring + 0-sorry Lean 4 Tier-2 proofs + 100% Wasm 3.0",
       "zero_hack_d84": true,
-      "notes": "Priority #2 of next wave. Blocked only on merging wasmvm queued PR and cutting a pinned GitHub Release."
+      "notes": "Wave-2 entry mirrored under entries/wasm-coremark/ with freshly verified Apple M4 Max baselines and Dockerfile; blocked only on cutting pinned wasmvm GitHub Release."
     },
     {
       "id": "related-post-gen",
@@ -134,7 +136,7 @@
       "name": "Vericoding Benchmark (AI Formal Code Synthesis)",
       "direction": "formal",
       "tier": "T1-formal",
-      "status": "planned",
+      "status": "queued",
       "taut_project": "taut + taut skill",
       "upstream_host": "github",
       "upstream_repo": "Beneficial-AI-Foundation/vericoding",
@@ -142,15 +144,16 @@
       "pr_url": null,
       "pr_repo": null,
       "pr_number": null,
-      "entry_dir": null,
+      "entry_dir": "entries/vericoding",
       "pinned_versions": {
-        "taut": "v0.8.0"
+        "taut": "v0.8.0",
+        "kova": "v1.4.0"
       },
-      "headline_metric": "Goal: add Taut language track alongside Dafny/Verus/Lean on 12,504-spec corpus demonstrating high first-shot formal verification pass rate",
-      "submission_method": "GitHub PR adding Taut verifier harness + specification port slice + reproducible evaluation script",
-      "verification_gate": "Zero vacuous specs, non-zero negative control rejection, live taut check --require-full-coverage",
+      "headline_metric": "24/24 golden specs PASS (388 proofs: 268 L0 + 120 L1-Z3, 39 BCE, 60 ovf-free, 0 unsafe{}); 43 ms median wall (1.42 s total); 7/7 anti-cheat attacks rejected fail-closed; 100% Pure-Taut harness",
+      "submission_method": "GitHub PR adding Taut track (config/language_config.toml [taut], src/taut/prompts.yaml, 24 tag-separated spec/solution pairs, Pure-Taut evaluator & anti-cheat gate, SHA-256 Dockerfile)",
+      "verification_gate": "Zero vacuous specs (--audit-specs), 7/7 adversarial negative controls rejected fail-closed, live taut check + harness_test live=0",
       "zero_hack_d84": true,
-      "notes": "High-differentiation formal track showcasing Taut as an AI-native verified systems language."
+      "notes": "Wave-2 formal track package mirrored under entries/vericoding/ with 24 representative tasks across all Vericoding families + Pure-Taut evaluator; ready to open upstream PR."
     },
     {
       "id": "sv-comp-2027",

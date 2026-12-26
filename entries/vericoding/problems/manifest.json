@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "language": "taut",
+  "upstream_benchmark": "Beneficial-AI-Foundation/vericoding",
+  "verifier_command": "taut check --audit-specs --strict --max-unknown 0 --fail-on-unproved-unsafe --json",
+  "tasks": [
+    {
+      "id": "VT01",
+      "title": "Binary Search on Sorted List",
+      "source_family": "dafnybench",
+      "upstream_ref": "VD0000 / DJ0001 (BinarySearch)",
+      "category": "Search & Ordered Sequences",
+      "spec_path": "problems/specs/vt01_binary_search.taut.spec",
+      "solution_path": "problems/solutions/vt01_binary_search/solution.taut"
+    },
+    {
+      "id": "VT02",
+      "title": "Lower Bound Binary Search",
+      "source_family": "dafnybench",
+      "upstream_ref": "dafnybench/LowerBound",
+      "category": "Search & Ordered Sequences",
+      "spec_path": "problems/specs/vt02_lower_bound.taut.spec",
+      "solution_path": "problems/solutions/vt02_lower_bound/solution.taut"
+    },
+    {
+      "id": "VT03",
+      "title": "Array Maximum Value",
+      "source_family": "numpy_simple",
+      "upstream_ref": "numpy_simple/NpMax",
+      "category": "Extrema & Aggregations",
+      "spec_path": "problems/specs/vt03_array_max.taut.spec",
+      "solution_path": "problems/solutions/vt03_array_max/solution.taut"
+    },
+    {
+      "id": "VT04",
+      "title": "First Argmax Index",
+      "source_family": "numpy_simple",
+      "upstream_ref": "DS0003 (NpArgmax)",
+      "category": "Extrema & Aggregations",
+      "spec_path": "problems/specs/vt04_argmax.taut.spec",
+      "solution_path": "problems/solutions/vt04_argmax/solution.taut"
+    },
+    {
+      "id": "VT05",
+      "title": "Single-Pass Min/Max Pair",
+      "source_family": "verina",
+      "upstream_ref": "verina/MinMaxPair",
+      "category": "Extrema & Aggregations",
+      "spec_path": "problems/specs/vt05_min_max_pair.taut.spec",
+      "solution_path": "problems/solutions/vt05_min_max_pair/solution.taut"
+    },
+    {
+      "id": "VT06",
+      "title": "First-Occurrence Linear Search",
+      "source_family": "humaneval",
+      "upstream_ref": "dafnybench/LinearSearchFirst",
+      "category": "Linear Scan",
+      "spec_path": "problems/specs/vt06_linear_search_first.taut.spec",
+      "solution_path": "problems/solutions/vt06_linear_search_first/solution.taut"
+    },
+    {
+      "id": "VT07",
+      "title": "Bounded Non-Negative Prefix Sums",
+      "source_family": "numpy_triple",
+      "upstream_ref": "numpy_triple/CumSum",
+      "category": "Prefix & Vector Ops",
+      "spec_path": "problems/specs/vt07_prefix_sum.taut.spec",
+      "solution_path": "problems/solutions/vt07_prefix_sum/solution.taut"
+    },
+    {
+      "id": "VT08",
+      "title": "Bounded Element-Wise Vector Add",
+      "source_family": "numpy_simple",
+      "upstream_ref": "DS0001 (NpAdd)",
+      "category": "Prefix & Vector Ops",
+      "spec_path": "problems/specs/vt08_vector_add.taut.spec",
+      "solution_path": "problems/solutions/vt08_vector_add/solution.taut"
+    },
+    {
+      "id": "VT09",
+      "title": "Bounded Threshold Count",
+      "source_family": "verified_cogen",
+      "upstream_ref": "DJ0002 (proofsynthesis_brs1)",
+      "category": "Linear Scan",
+      "spec_path": "problems/specs/vt09_count_matching.taut.spec",
+      "solution_path": "problems/solutions/vt09_count_matching/solution.taut"
+    },
+    {
+      "id": "VT10",
+      "title": "Monotonic Sortedness Predicate",
+      "source_family": "verina",
+      "upstream_ref": "verina/IsSorted",
+      "category": "Sorting & Partition",
+      "spec_path": "problems/specs/vt10_is_sorted_check.taut.spec",
+      "solution_path": "problems/solutions/vt10_is_sorted_check/solution.taut"
+    },
+    {
+      "id": "VT11",
+      "title": "ADT Insertion Sort (Sorted + Multiset)",
+      "source_family": "dafnybench",
+      "upstream_ref": "dafnybench/InsertionSort",
+      "category": "Sorting & Partition",
+      "spec_path": "problems/specs/vt11_insertion_sort_adt.taut.spec",
+      "solution_path": "problems/solutions/vt11_insertion_sort_adt/solution.taut"
+    },
+    {
+      "id": "VT12",
+      "title": "Pivot Partition Invariants",
+      "source_family": "verified_cogen",
+      "upstream_ref": "verified_cogen/Partition",
+      "category": "Sorting & Partition",
+      "spec_path": "problems/specs/vt12_pivot_partition.taut.spec",
+      "solution_path": "problems/solutions/vt12_pivot_partition/solution.taut"
+    },
+    {
+      "id": "VT13",
+      "title": "Exact Interval Clamp & Abs Diff",
+      "source_family": "numpy_triple",
+      "upstream_ref": "numpy_triple/Clip",
+      "category": "Integer Arithmetic",
+      "spec_path": "problems/specs/vt13_clamp_and_abs.taut.spec",
+      "solution_path": "problems/solutions/vt13_clamp_and_abs/solution.taut"
+    },
+    {
+      "id": "VT14",
+      "title": "Euclidean Subtraction GCD",
+      "source_family": "apps",
+      "upstream_ref": "dafnybench/EuclidGCD",
+      "category": "Integer Arithmetic",
+      "spec_path": "problems/specs/vt14_euclid_gcd.taut.spec",
+      "solution_path": "problems/solutions/vt14_euclid_gcd/solution.taut"
+    },
+    {
+      "id": "VT15",
+      "title": "Binary-Search Integer Square Root",
+      "source_family": "verina",
+      "upstream_ref": "dafnybench/ISqrt",
+      "category": "Integer Arithmetic",
+      "spec_path": "problems/specs/vt15_integer_sqrt.taut.spec",
+      "solution_path": "problems/solutions/vt15_integer_sqrt/solution.taut"
+    },
+    {
+      "id": "VT16",
+      "title": "Iterative Euclidean DivMod",
+      "source_family": "dafnybench",
+      "upstream_ref": "VD0003 (IterativeDivMod)",
+      "category": "Integer Arithmetic",
+      "spec_path": "problems/specs/vt16_div_mod_euclid.taut.spec",
+      "solution_path": "problems/solutions/vt16_div_mod_euclid/solution.taut"
+    },
+    {
+      "id": "VT17",
+      "title": "Bit-Vector Ripple-Carry Adder",
+      "source_family": "bignum",
+      "upstream_ref": "VB0000 (bignum_Add)",
+      "category": "Bignum & Carry Arithmetic",
+      "spec_path": "problems/specs/vt17_binary_carry_add.taut.spec",
+      "solution_path": "problems/solutions/vt17_binary_carry_add/solution.taut"
+    },
+    {
+      "id": "VT18",
+      "title": "Fixed-Capacity FIFO RingBuffer",
+      "source_family": "systems",
+      "upstream_ref": "systems/RingBufferInvariants",
+      "category": "Systems Data Structures",
+      "spec_path": "problems/specs/vt18_ring_buffer.taut.spec",
+      "solution_path": "problems/solutions/vt18_ring_buffer/solution.taut"
+    },
+    {
+      "id": "VT19",
+      "title": "Bounded LIFO Stack Invariants",
+      "source_family": "systems",
+      "upstream_ref": "systems/BoundedStack",
+      "category": "Systems Data Structures",
+      "spec_path": "problems/specs/vt19_bounded_stack.taut.spec",
+      "solution_path": "problems/solutions/vt19_bounded_stack/solution.taut"
+    },
+    {
+      "id": "VT20",
+      "title": "Closed Interval Overlap & Merge",
+      "source_family": "apps",
+      "upstream_ref": "verina/IntervalMerge",
+      "category": "Intervals & Geometry",
+      "spec_path": "problems/specs/vt20_interval_merge.taut.spec",
+      "solution_path": "problems/solutions/vt20_interval_merge/solution.taut"
+    },
+    {
+      "id": "VT21",
+      "title": "Shortest-Path Edge Relaxation",
+      "source_family": "apps",
+      "upstream_ref": "graph/RelaxEdge",
+      "category": "Graphs",
+      "spec_path": "problems/specs/vt21_graph_relax_edge.taut.spec",
+      "solution_path": "problems/solutions/vt21_graph_relax_edge/solution.taut"
+    },
+    {
+      "id": "VT22",
+      "title": "Exact Sublist Pattern Match",
+      "source_family": "dafnybench",
+      "upstream_ref": "VD0004 (FindFirstOccurrence)",
+      "category": "String & Sequence Matching",
+      "spec_path": "problems/specs/vt22_prefix_match.taut.spec",
+      "solution_path": "problems/solutions/vt22_prefix_match/solution.taut"
+    },
+    {
+      "id": "VT23",
+      "title": "Two-Pointer Palindrome Check",
+      "source_family": "apps",
+      "upstream_ref": "VA0004 / humaneval (Palindrome)",
+      "category": "String & Sequence Matching",
+      "spec_path": "problems/specs/vt23_palindrome_check.taut.spec",
+      "solution_path": "problems/solutions/vt23_palindrome_check/solution.taut"
+    },
+    {
+      "id": "VT24",
+      "title": "Two-Pointer Sorted Two-Sum",
+      "source_family": "humaneval",
+      "upstream_ref": "verina/TwoSumSorted",
+      "category": "Search & Ordered Sequences",
+      "spec_path": "problems/specs/vt24_two_sum_sorted.taut.spec",
+      "solution_path": "problems/solutions/vt24_two_sum_sorted/solution.taut"
+    }
+  ]
+}

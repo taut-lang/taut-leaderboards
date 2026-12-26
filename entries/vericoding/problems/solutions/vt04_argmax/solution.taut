@@ -1,0 +1,35 @@
+// Vericoding Task VT04 (numpy_simple / DS0003 NpArgmax)
+// Returns the first index attaining the maximum element in a non-empty list.
+
+// <vc-preamble>
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+pub pure fn argmax(xs List[Int]) Int
+    requires len(xs) > 0
+    ensures result >= 0 && result < len(xs)
+    ensures forall k in 0..result { xs[result] > xs[k] }
+    ensures forall k in result..len(xs) { xs[result] >= xs[k] }
+// </vc-spec>
+// <vc-code>
+{
+    var best = 0
+    var i = 1
+    while i < len(xs)
+        invariant i >= 1 && i <= len(xs)
+        invariant best >= 0 && best < i
+        invariant forall k in 0..best { xs[best] > xs[k] }
+        invariant forall k in best..i { xs[best] >= xs[k] }
+        decreases len(xs) - i
+    {
+        if xs[i] > xs[best] {
+            best = i
+        }
+        i += 1
+    }
+    best
+}
+// </vc-code>

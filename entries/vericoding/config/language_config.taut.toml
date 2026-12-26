@@ -1,0 +1,58 @@
+# Taut language track configuration snippet for Beneficial-AI-Foundation/vericoding
+# Append this [taut] section to upstream config/language_config.toml.
+
+[taut]
+name = "Taut"
+file_extension = ".taut"
+tool_path_env = "TAUT_PATH"
+default_tool_path = "taut"
+prompts_file = "prompts.yaml"
+
+# Verification command patterns (L0-fast + L1-Z3 + Spec Sufficiency Auditor, fail-closed)
+verify_command = ["{tool_path}", "check", "--audit-specs", "--strict", "--max-unknown", "0", "--fail-on-unproved-unsafe", "{file_path}"]
+compile_check_command = ["{tool_path}", "check", "--json", "{file_path}"]
+
+# Pure-Taut Stage-3 full-coverage gate (bundled in taut v0.8.0 as bin/tautc)
+full_coverage_command = ["tautc", "check", "--require-full-coverage", "--json", "{file_path}"]
+
+# Code extraction patterns
+code_block_patterns = [
+    "taut"
+]
+
+# Language-specific keywords for code detection
+keywords = [
+    "pub ",
+    "pure fn ",
+    "fn ",
+    "record ",
+    "enum ",
+    "impl ",
+    "requires",
+    "ensures",
+    "invariant",
+    "decreases",
+    "where",
+    "forall ",
+    "exists ",
+    "assert "
+]
+
+# Specification preservation patterns (immutable across candidate iterations)
+spec_patterns = [
+    "requires[^\\{]+",
+    "ensures[^\\{]+"
+]
+
+# Forbidden verification-bypass / cheat tokens inside <vc-code> and <vc-helpers>
+forbidden_cheat_patterns = [
+    "assume(",
+    "@verify.assume",
+    "@verify.trust",
+    "@verify.axiom",
+    "@verify.opaque",
+    "sorry(",
+    "unsafe {",
+    "unsafe{",
+    "@allow("
+]

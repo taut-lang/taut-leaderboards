@@ -1,0 +1,32 @@
+// Vericoding Task VT06 (dafnybench / humaneval — first-occurrence linear scan)
+// Finds the smallest index i where xs[i] == target, or -1 if target is absent.
+
+// <vc-preamble>
+// </vc-preamble>
+
+// <vc-helpers>
+// </vc-helpers>
+
+// <vc-spec>
+pub pure fn linear_search_first(xs List[Int], target Int) Int
+    ensures result >= -1 && result < len(xs)
+    ensures result < 0 || xs[result] == target
+    ensures result < 0 || forall j in 0..result { xs[j] != target }
+    ensures result >= 0 || forall j in 0..len(xs) { xs[j] != target }
+// </vc-spec>
+// <vc-code>
+{
+    var i = 0
+    while i < len(xs)
+        invariant i >= 0 && i <= len(xs)
+        invariant forall j in 0..i { xs[j] != target }
+        decreases len(xs) - i
+    {
+        if xs[i] == target {
+            return i
+        }
+        i += 1
+    }
+    -1
+}
+// </vc-code>

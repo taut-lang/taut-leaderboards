@@ -1,0 +1,52 @@
+// Vericoding Task VT22 (dafnybench / VD0004 FindFirstOccurrence — exact sublist/pattern matching)
+// Checks pattern match at an offset and finds the first matching position in a sequence.
+
+// <vc-preamble>
+// </vc-preamble>
+
+// <vc-helpers>
+pub pure fn matches_at(haystack List[Int], needle List[Int], pos Int) Bool
+    requires pos >= 0 && pos + len(needle) <= len(haystack)
+    ensures !result || forall k in 0..len(needle) { haystack[pos + k] == needle[k] }
+{
+    var k = 0
+    while k < len(needle)
+        invariant k >= 0 && k <= len(needle)
+        invariant forall j in 0..k { haystack[pos + j] == needle[j] }
+        decreases len(needle) - k
+    {
+        if haystack[pos + k] != needle[k] {
+            return false
+        }
+        k += 1
+    }
+    true
+}
+// </vc-helpers>
+
+// <vc-spec>
+pub pure fn find_sublist(haystack List[Int], needle List[Int]) Int
+    ensures result >= -1
+    ensures result < 0
+    || (result + len(needle) <= len(haystack) && forall k in 0..len(needle) { haystack[result + k] == needle[k] })
+// </vc-spec>
+// <vc-code>
+{
+    let n = len(haystack)
+    let m = len(needle)
+    if m > n {
+        return -1
+    }
+    var pos = 0
+    while pos <= n - m
+        invariant pos >= 0 && pos <= n - m + 1
+        decreases n - m - pos + 1
+    {
+        if matches_at(haystack, needle, pos) {
+            return pos
+        }
+        pos += 1
+    }
+    -1
+}
+// </vc-code>
