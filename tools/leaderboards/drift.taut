@@ -436,7 +436,7 @@ impl DriftReport {
                 while p < b.pinned_versions.len() {
                     let pin = b.pinned_versions[p]
                     let latest = lookup_latest_tag(snap.releases, pin.tool)
-                    if !latest.is_empty() {
+                    if !latest.is_empty() && !dry_run {
                         if pin.version.starts_with("v") && pin.version != latest {
                             pin_drifts += 1
                             alerts.push(DriftAlert {
