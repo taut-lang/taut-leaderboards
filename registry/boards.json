@@ -282,26 +282,26 @@
       "id": "wasmi-sightglass-wasmvm",
       "name": "Wasmi Benchmarks & Sightglass — WasmVM",
       "direction": "subcompilers",
-      "tier": "T2-subcompiler",
-      "status": "queued",
+      "tier": "submitted",
+      "status": "submitted",
       "taut_project": "wasmvm",
       "upstream_host": "github",
       "upstream_repo": "wasmi-labs/wasmi-benchmarks",
       "leaderboard_url": "https://github.com/wasmi-labs/wasmi-benchmarks",
-      "pr_url": null,
-      "pr_repo": null,
-      "pr_number": null,
+      "pr_url": "https://github.com/wasmi-labs/wasmi-benchmarks/pull/62",
+      "pr_repo": "wasmi-labs/wasmi-benchmarks",
+      "pr_number": 62,
       "entry_dir": "entries/wasmi-benchmarks",
       "pinned_versions": {
         "taut": "v0.8.0",
         "kova": "v1.4.0",
-        "wasmvm": "v0.1.0"
+        "wasmvm": "v0.1.1"
       },
-      "headline_metric": "wasmvm v0.1.0 (published): 9/9 exact + 9/9 cold CLI sweep vs Wasmtime 48; matmul-f64 0.298ms CLI / 0.266-0.298ms C-ABI (2.06x faster, beats T1 1.51x, Node V8 1.29x, Bun 1.42x); fib-rec 1.41-1.54x faster (beats Deno); counter-global -44% code (20B, beats Bun); embeddable libwasmvm.a (2.37 MiB, 14 C-ABI exports)",
-      "submission_method": "GitHub PR adding wasmvm engine runner + Sightglass reproducible scorecard",
-      "verification_gate": "100% proposal compatibility matrix + compile/instantiate/exec split timings",
+      "headline_metric": "PR #62 LIVE (wasmvm v0.1.1 SHA-256-pinned): 56/56 Criterion --test PASS (28/28 JIT + 28/28 real interpreter), CoreMark JIT 36,527–37,113 (beats V8 35,333), 6/6 Rust C-ABI v101 unit tests + 0 clippy warnings, libwasmvm.a + wasmvm.h shipped across 3 platforms",
+      "submission_method": "GitHub PR adding thin Rust FFI crate (runtimes/taut-wasmvm) linked against SHA-256-verified wasmvm v0.1.1 libwasmvm.a (JIT + interpreter features)",
+      "verification_gate": "56/56 Criterion --test PASS (execute + startup incl. spidermonkey/ffmpeg/bz2/coremark/argon2) + 6/6 Rust FFI unit tests + 0 clippy warnings",
       "zero_hack_d84": true,
-      "notes": "wasmvm v0.1.0 Release published; next step is packaging libwasmvm.a + wasmvm.h into release archive for thin Rust C-ABI crate PR to wasmi-labs/wasmi-benchmarks."
+      "notes": "PR #62 LIVE (77893f0) backed by official taut-lang/wasmvm v0.1.1 release (SHA256SUMS.txt verified across aarch64-apple-darwin, x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu); taut-lang/wasmvm#22 100% closed."
     },
     {
       "id": "kostya-benchmarks",
@@ -444,11 +444,11 @@
         "kova": "v1.4.0",
         "carve": "pending-release"
       },
-      "headline_metric": "Wave-5 carve@e0f9d45 (staged): 1.37x geomean faster than Clang 22.1.8 -stdlib=libc++ -std=c++23 -O3 (6/6 bit-exact): matmul 650.9ms (2.71x faster), related_post_gen 5k/20k/60k 1.33-1.36x faster, base64/bf 1.014x tie, bins shrunk 5.4-9.0x (51-68 KB stripped), all 5 libc++/std::array bugs fixed (266/266 E2E)",
-      "submission_method": "Reproducible compile-time + codegen -O2/-O3 scorecard vs Clang 22 / GCC across C17/C++23 workloads",
-      "verification_gate": "Strict IEEE-754 default parity + 0 UB/aliasing miscompiles (c61_a08_a09 controls)",
+      "headline_metric": "carve@a803ec8 (staged, pre-v0.1.0): beats Clang 21 & 22.1.8 -O3 across 1.37x geomean leaderboard + bench_core_gemm (0.90x/0.91x strict, 0.86x FMA) & bench_mdspan_2d3d (0.59x -O2 / 0.76x -O3, mdspan_gemm_2d 2.25x faster!), 0 unsafe{}, 0 lint_style 0.9.0 violations, 277/277 E2E, 907 Lean 4 theorems (0 sorry)",
+      "submission_method": "Reproducible compile-time (1-core & N-core), cold compile+run latency, and codegen -O2/-O3 scorecard vs Clang 22 / GCC / FTLC across C17/C++23 workloads",
+      "verification_gate": "Strict IEEE-754 default parity + 0 UB/aliasing miscompiles (c61_a08_a09 controls) + full Mach-O/ELF/PE external .o/dylib interop",
       "zero_hack_d84": true,
-      "notes": "Wave-5 turnaround (staged carve@e0f9d45 vs pinned main@8553779, 12,811 proofs, 266/266 E2E); honestly notes cold -stdlib=libc++ header parse without PCH & pending-release status."
+      "notes": "Staged carve@a803ec8 adds content-addressed PCH, SV-COMP 2027 packaging, and general-purpose mdspan/GEMM optimizations (13,777 proofs, 277/277 E2E, 24/24 bit-exact); next competitive track adds transparent same-core comparison vs FTLC/Forge/Adder/Spooky."
     },
     {
       "id": "taut-convex-wasm32",
