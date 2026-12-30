@@ -66,6 +66,7 @@ impl Registry {
         var c_formal = 0
         var c_viral = 0
         var c_sub = 0
+        var n_merged = 0
         var n_submitted = 0
         var n_queued = 0
         var n_planned = 0
@@ -91,7 +92,12 @@ impl Registry {
                 }
             }
             match b.status {
-                BoardStatus.Submitted | BoardStatus.Merged => {
+                BoardStatus.Merged => {
+                    n_merged += 1
+                    n_submitted += 1
+                    submitted.push(b)
+                }
+                BoardStatus.Submitted => {
                     n_submitted += 1
                     submitted.push(b)
                 }
@@ -122,7 +128,7 @@ impl Registry {
 
         sb.push(f"## Live Portfolio Summary ({reg.updated_at})\n\n")
         sb.push(
-            f"- **Total Tracked Boards**: **{reg.boards.len()}** (`submitted/merged`: **{n_submitted}**, `queued (PR-ready)`: **{n_queued}**, `planned`: **{n_planned}**)\n"
+            f"- **Total Tracked Boards**: **{reg.boards.len()}** (`merged`: **{n_merged}**, `submitted (PR open)`: **{n_submitted - n_merged}**, `queued (PR-ready)`: **{n_queued}**, `planned`: **{n_planned}**)\n"
         )
         sb.push("- **Balanced Coverage Across All 4 Strategic Directions & All Sub-Compilers**:\n")
         sb.push(f"  - **Systems & Web**: `{c_web}` boards (`taut`)\n")
