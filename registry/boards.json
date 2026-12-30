@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-26",
+  "updated_at": "2026-12-30",
   "governance": {
     "policy": "D-84 Zero-Benchmark-Hack",
     "rules": [
@@ -38,11 +38,11 @@
       "name": "Lean Kernel Arena (arena.lean-lang.org) — taut-lean",
       "direction": "formal",
       "tier": "submitted",
-      "status": "submitted",
+      "status": "merged",
       "taut_project": "taut-lean",
       "upstream_host": "github",
       "upstream_repo": "leanprover/lean-kernel-arena",
-      "leaderboard_url": "https://arena.lean-lang.org/",
+      "leaderboard_url": "https://arena.lean-lang.org/checker/taut-lean/",
       "pr_url": "https://github.com/leanprover/lean-kernel-arena/pull/598",
       "pr_repo": "leanprover/lean-kernel-arena",
       "pr_number": 598,
@@ -52,18 +52,18 @@
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
-      "headline_metric": "56/56 bugs/ rejected (0 false accepts); Export 3.1.0 & 3.2.0; Std 8T 8.41s / 925MB RSS (8.21x vs leanchecker, 3.55x vs con-ron)",
+      "headline_metric": "MERGED 2026-12-27 & LIVE at arena.lean-lang.org/checker/taut-lean/: Soundness 233/234 (0 false accepts), Corner 12/12, Completeness 259/268 (honest gaps: cedar 1 ❌, mathlib 💥, std 2.78 min tracked in taut-lean#32); 0 unsafe{}",
       "submission_method": "GitHub PR adding 29-line checkers/taut-lean.yaml invoking self-contained scripts/build.sh",
       "verification_gate": "jsonschema validation + 0 false accepts on bugs/ + upstream Build and Deploy Site CI",
       "zero_hack_d84": true,
-      "notes": "PR #598 OPEN & MERGEABLE; fixed Ubuntu 22.04 Nix wrapper (f3be881) & x86_64 -O3 recursive stack frame in elab_forms.taut (02eb58e); awaiting @nomeata CI approval."
+      "notes": "PR #598 MERGED 2026-12-27 and LIVE at https://arena.lean-lang.org/checker/taut-lean/. Honest live telemetry: Soundness 233/234 (0 false accepts), Corner 12/12, Completeness 259/268 with remaining gaps (cedar 1 ❌, mathlib 💥, std 2.78 min) tracked in taut-lean#32."
     },
     {
       "id": "web-frameworks",
       "name": "Web Frameworks Benchmark (the-benchmarker) — Taut",
       "direction": "systems-web",
       "tier": "submitted",
-      "status": "submitted",
+      "status": "merged",
       "taut_project": "taut (std.net.http / taut-web)",
       "upstream_host": "github",
       "upstream_repo": "the-benchmarker/web-frameworks",
@@ -76,11 +76,11 @@
         "taut": "v0.8.0",
         "kova": "v1.4.0"
       },
-      "headline_metric": "Upstream V2 Cucumber CI ALL-GREEN (1m19s on 1st push); 246/246 V2 conformance; 4,543 proofs (1,098 BCE); 205 KB bin; 0 unsafe{}",
+      "headline_metric": "MERGED 2026-12-27 (@waghanza approved): Upstream V2 Cucumber CI 4/4 ALL-GREEN (1m19s on 1st push); 246/246 V2 conformance; 4,543 proofs (1,098 BCE); 205 KB bin; 0 unsafe{}",
       "submission_method": "GitHub PR adding taut/std-http (V2 6 routes: GET /, POST /user, GET /user/{id}, GET /serialization, POST /deserialization, POST /upload) + SHA-256-pinned Dockerfile + config.yaml",
       "verification_gate": "Upstream GitHub Actions contract + changes + frameworks (taut) / std-http (default) V2 Cucumber suite ALL-GREEN + 0 unsafe{}",
       "zero_hack_d84": true,
-      "notes": "PR #11099 OPEN & MERGEABLE; upstream CI 4/4 GREEN (std-http V2 Cucumber suite passed in 1m19s on first push); lint_style 0.9.0 0 violations."
+      "notes": "PR #11099 MERGED 2026-12-27 (@waghanza approved, V2 Cucumber CI 4/4 green in 1m19s on first push); lint_style 0 violations."
     },
     {
       "id": "wasm-coremark",
@@ -153,7 +153,7 @@
       "submission_method": "GitHub PR adding Taut track (26 numpy_simple spec/solution/YAML/JSONL tasks, taut_verify.py, taut_negative_control.py, prompts-taut.yaml, config/language_config.toml [taut], cheat_checker.py + tests)",
       "verification_gate": "Zero vacuous specs (--audit-specs), 14/14 adversarial negative controls rejected fail-closed, 165/165 pytest PASS, lint_style 0.9.0 0 violations, live taut check",
       "zero_hack_d84": true,
-      "notes": "Submitted PR #323 (0c868c7a) modeled on PR #320 SPARK track; 26/26 numpy_simple reference solutions + 14/14 adversarial negative controls verified fail-closed."
+      "notes": "PR #323 OPEN & MERGEABLE (0c868c7a, modeled on PR #320 SPARK track): 14/20 upstream CI checks green — all Taut checks green (26/26 numpy_simple reference solutions + 14/14 adversarial negative controls rejected fail-closed); the 6 failures are pre-existing upstream ruff/OpenAI-key failures."
     },
     {
       "id": "sv-comp-2027",
@@ -171,13 +171,14 @@
       "entry_dir": "entries/carve-benchmarks/svcomp_readiness",
       "pinned_versions": {
         "taut": "v0.8.0",
-        "carve": "pending-release"
+        "kova": "v1.5.0",
+        "carve": "v0.1.0"
       },
-      "headline_metric": "carve --verify-c readiness PASS (34/34 vc01-vc34 E2E on carve@e0f9d45): C17 4 PROVED / 1 pre-opt UB REFUTED (37.6ms), -fwrapv contract witness (26.8ms), C++26 P2900 1 PROVED / 1 REFUTED (136.3ms); fm-tools v2.0 YAML mirrored",
+      "headline_metric": "carve v0.1.0 released + --verify-c readiness PASS (34/34 vc01-vc34 E2E): C17 4 PROVED / 1 pre-opt UB REFUTED (37.6ms), -fwrapv contract witness (26.8ms), C++26 P2900 1 PROVED / 1 REFUTED (136.3ms); fm-tools v2.0 YAML mirrored",
       "submission_method": "GitLab MR to sosy-lab/benchmarking/fm-tools + BenchExec tool-info module + Witness 2.0 YAML exporter + Zenodo DOI archive",
       "verification_gate": "Witness 2.0 validator acceptance + 0 WrongTrue across ReachSafety/MemSafety/NoOverflows slices",
       "zero_hack_d84": true,
-      "notes": "Wave-5 refreshed (pinned main@8553779, staged carve@e0f9d45 34/34 --verify-c E2E PASS); awaiting pinned carve release + Zenodo archive for SV-COMP 2027 MR."
+      "notes": "Pin-drift closed (carve=v0.1.0, kova=v1.5.0); 34/34 --verify-c E2E PASS; awaiting Zenodo DOI archive for SV-COMP 2027 MR."
     },
     {
       "id": "verifythis",
@@ -194,7 +195,8 @@
       "pr_number": null,
       "entry_dir": null,
       "pinned_versions": {
-        "taut": "v0.8.0"
+        "taut": "v0.8.0",
+        "kova": "v1.5.0"
       },
       "headline_metric": "Local archive: 8/8 VerifyThis loop challenges proved with 0-sorry Lean 4 export (26 VCs)",
       "submission_method": "Verified Taut solutions archive PR / ETAPS VerifyThis 2027 submission",
@@ -218,14 +220,14 @@
       "entry_dir": "entries/gantry-benchmarks/http_arena",
       "pinned_versions": {
         "taut": "v0.8.0",
-        "kova": "v1.4.0",
-        "gantry": "pending-release"
+        "kova": "v1.5.0",
+        "gantry": "v0.1.2"
       },
-      "headline_metric": "Wave-5 gantry@40c37e5 (staged): untouched Go net/http + encoding/json bin 7.37 MiB (1.20x smaller than Go 8.85 MiB, -42.9% vs main@18154df 12.89 MiB), 5.83 MiB live RSS (1.78x < Go 10.38 MiB), live TCP /plaintext & /json PASS",
+      "headline_metric": "gantry v0.1.2 released (6/6 clean sweep vs Go 1.27.4): untouched Go net/http + encoding/json bin 7.37 MiB (1.20x smaller than Go 8.85 MiB), 5.83 MiB live RSS (1.78x < Go 10.38 MiB), live TCP /plaintext & /json PASS",
       "submission_method": "GitHub PR adding go-gantry framework entry (Dockerfile compiling standard Go net/http server with Gantry)",
       "verification_gate": "Http11Probe 100% + zero race/leak + Docker gcannon verification",
       "zero_hack_d84": true,
-      "notes": "Wave-5 turnaround (staged gantry@40c37e5 beats Go binary size 7.37 vs 8.85 MiB; pinned main@18154df); blocked only on merging & cutting pinned gantry GitHub Release."
+      "notes": "Pin-drift closed (gantry=v0.1.2, kova=v1.5.0); ready to package SHA-256-pinned go-gantry Dockerfile PR for HttpArena."
     },
     {
       "id": "related-post-gen-subcompilers",
@@ -243,16 +245,16 @@
       "entry_dir": "entries/carve-benchmarks",
       "pinned_versions": {
         "taut": "v0.8.0",
-        "kova": "v1.4.0",
-        "carve": "pending-release",
-        "gantry": "pending-release",
+        "kova": "v1.5.0",
+        "carve": "v0.1.0",
+        "gantry": "v0.1.2",
         "pivot": "pending-release"
       },
-      "headline_metric": "Wave-5 staged victory (bit-exact + verify.py PASS): carve@e0f9d45 10.42ms/152.1ms/1.25s (1.33-1.36x faster than Clang 22, 68.3 KB bin); gantry@40c37e5 14.37ms/198.8ms/1.67s (60k wall 59.2s->1.85s = 32x, beats Go compute/cycles/insts, 0.65 MiB bin); pivot@7e80b0c VM fallback (583ms @ 1k) logged honestly",
+      "headline_metric": "carve v0.1.0 + gantry v0.1.2 released (bit-exact + verify.py PASS): carve 10.42ms/152.1ms/1.25s (1.33-1.36x faster than Clang 22, 68.3 KB bin); gantry 14.37ms/198.8ms/1.67s (beats Go compute/cycles/insts, 0.65 MiB bin); pivot 5k OSR 5.7x vs CPython (awaiting pivot release)",
       "submission_method": "GitHub PR adding cpp_carve, go_gantry, and python_pivot runner variants reusing upstream C++/Go/Python sources",
       "verification_gate": "Bit-exact JSON output match on 5k/20k/60k datasets across all 3 sub-compilers",
       "zero_hack_d84": true,
-      "notes": "Wave-5 refreshed across entries/{carve,gantry,pivot}-benchmarks/ (staged carve@e0f9d45, gantry@40c37e5, pivot@7e80b0c vs pinned main); awaiting pinned sub-compiler GitHub Releases."
+      "notes": "Pin-drift closed for released tools (carve=v0.1.0, gantry=v0.1.2, kova=v1.5.0); pivot remains pending-release until first multi-platform GitHub Release."
     },
     {
       "id": "web-frameworks-gantry-carve",
@@ -269,14 +271,16 @@
       "pr_number": null,
       "entry_dir": null,
       "pinned_versions": {
-        "gantry": "main",
-        "carve": "main"
+        "taut": "v0.8.0",
+        "kova": "v1.5.0",
+        "gantry": "v0.1.2",
+        "carve": "v0.1.0"
       },
-      "headline_metric": "Native Go (Gantry) and C++23 (Carve) HTTP servers competing directly against official Go and Clang/GCC entries",
+      "headline_metric": "Native Go (Gantry v0.1.2) and C++23 (Carve v0.1.0) HTTP servers competing directly against official Go and Clang/GCC entries",
       "submission_method": "GitHub PR adding go/gantry and cpp/carve entries with pinned release Dockerfiles",
       "verification_gate": "Upstream spec verification + zero-hack D-84 audit",
       "zero_hack_d84": true,
-      "notes": "Follow-on after web-frameworks Taut submission lands."
+      "notes": "Follow-on now that web-frameworks#11099 (Taut) merged on 2026-12-27; pins updated to gantry=v0.1.2, carve=v0.1.0, kova=v1.5.0."
     },
     {
       "id": "wasmi-sightglass-wasmvm",
@@ -319,13 +323,15 @@
       "entry_dir": "entries/kostya-benchmarks",
       "pinned_versions": {
         "taut": "v0.8.0",
-        "kova": "v1.4.0"
+        "kova": "v1.5.0",
+        "carve": "v0.1.0",
+        "gantry": "v0.1.2"
       },
-      "headline_metric": "4/4 exact parity (12,164 proofs, 0 unsafe{}): Taut matmul(1500) 2.23s on kova@ad5ff4c & 2.37s on Pure-Taut tautc@3f085787 (7.22x vs v0.8.0 tautc, beats C clang -O3 2.73s & LLVM 2.90s!); bf 1.31s; json 766ms; plus carve@e0f9d45 matmul 651ms (2.71x < Clang) & gantry@40c37e5 matmul 2.22s / base64 1.04s (1.48-1.49x < Go)",
+      "headline_metric": "4/4 exact parity (12,164 proofs, 0 unsafe{}): Taut matmul(1500) 2.23s on kova & 2.37s on Pure-Taut tautc (7.22x vs v0.8.0 tautc, beats C clang -O3 2.73s & LLVM 2.90s!); bf 1.31s; json 766ms; plus carve v0.1.0 matmul 651ms (2.71x < Clang) & gantry v0.1.2 matmul 2.22s / base64 1.04s (1.48-1.49x < Go)",
       "submission_method": "GitHub PR adding idiomatic Pure-Taut base64/matmul/brainfuck/json entries + Makefile targets + xtime.rb TCP notify (with Carve/Gantry/Pivot sub-compiler follow-on)",
       "verification_gate": "Exact C/Ruby fixture & checksum parity (base64 1431666688/1073741824, matmul -287.000333, bf 23280, json 524k) + 4/4 live=0 unit tests + 0 unsafe{}",
       "zero_hack_d84": true,
-      "notes": "Wave-5 re-verified pinned v0.8.0+v1.4.0 vs staged taut@3f085787 + kova@ad5ff4c (matmul beats C clang -O3!) alongside Wave-5 Carve & Gantry victories; ready to open upstream PR."
+      "notes": "Pin-drift closed (kova=v1.5.0, carve=v0.1.0, gantry=v0.1.2); 4/4 exact parity verified; ready to open upstream PR."
     },
     {
       "id": "bddicken-languages",
@@ -391,14 +397,14 @@
       "entry_dir": "entries/pivot-benchmarks",
       "pinned_versions": {
         "taut": "v0.8.0",
-        "kova": "v1.4.0",
+        "kova": "v1.5.0",
         "pivot": "pending-release"
       },
-      "headline_metric": "Wave-5 pivot@7e80b0c (staged): beats CPython 3.14.8 by 2.58x-45.1x on all 4 primary unmodified pyperformance targets (nbody 45.1x, spectral_norm 17.6x, fannkuch 8.62x, float_bench 2.58x, deopts=0) + matmul_256 388x, nbody_loop 74.4x, richards 6.94x via 4-way VM PIC (0.10x CPython gap logged), 152/152 CPython 3.14 Lib/test PASS",
+      "headline_metric": "pivot main (19/19 LOCKED_100, 2,529 Lean 4 thms): 10/10 sweep vs CPython 3.14.8 (nbody 54.5x, spectral 13.4x, fannkuch 9.4x, float 3.8x with compact __slots__ -53% RSS, richards 3.9x, related_post_gen 5k 5.7x, matmul_256 407.6x, deopts=0); 171/171 CPython 3.14 Lib/test PASS",
       "submission_method": "Reproducible pyperformance runner & public report tracked in taut-leaderboards + upstream Python speed comparison",
       "verification_gate": "Strict IEEE-754 bit-exact parity + zero-leak live=0 + reproducible pyperformance JSON",
       "zero_hack_d84": true,
-      "notes": "Wave-5 turnaround (staged pivot@7e80b0c vs pinned main@bb77077, 12,603 proofs, 152/152 Lib/test); honestly tracks remaining richards & related_post_gen VM gaps and pending-release status."
+      "notes": "Updated kova pin to v1.5.0; pivot reaches 19/19 LOCKED_100 (2,529 Lean 4 theorems) and compact inline __slots__ (-53% float_bench RSS); pivot remains pending-release until first multi-platform GitHub Release."
     },
     {
       "id": "gantry-go-sweet",
@@ -416,14 +422,14 @@
       "entry_dir": "entries/gantry-benchmarks",
       "pinned_versions": {
         "taut": "v0.8.0",
-        "kova": "v1.4.0",
-        "gantry": "pending-release"
+        "kova": "v1.5.0",
+        "gantry": "v0.1.2"
       },
-      "headline_metric": "Wave-5 gantry@40c37e5 (staged): beats go1.27.4 across the board (5/5 byte-exact): matmul(1500) 2.22s (1.49x faster, 8.21x smaller bin), base64 1.04s (1.48x faster), related_post_gen 60k wall 59.2s->1.85s (32x, beats Go compute/cycles/insts), bf fewer hw cycles & 8.33x smaller bin, http_arena 7.37 MiB (1.20x < Go)",
+      "headline_metric": "gantry v0.1.2 released (main: 17/17 LOCKED_100, 2,546 Lean 4 thms): 6/6 clean sweep vs Go 1.27.4 (Sweet 4/4 1.06x-1.49x, 8.1x-9.0x smaller bin; web_frameworks 50.51 vs 53.63ms, -23.3% cycles, -24.0% RSS; http_loopback 1.34x)",
       "submission_method": "Reproducible sweet/benchstat comparison against official Go 1.27 tracked via CI/reports",
       "verification_gate": "benchstat statistical significance + race/leak-free execution + A-09 5-color gate",
       "zero_hack_d84": true,
-      "notes": "Wave-5 turnaround (staged gantry@40c37e5 vs pinned main@18154df, 30,125 proofs, 70/70 std_compat); tracks cold net/http compile latency & Sweet multi-module harness honestly."
+      "notes": "Pin-drift closed (gantry=v0.1.2, kova=v1.5.0); main now at 17/17 LOCKED_100 (2,546 Lean 4 theorems)."
     },
     {
       "id": "carve-clang-parity",
@@ -441,14 +447,14 @@
       "entry_dir": "entries/carve-benchmarks",
       "pinned_versions": {
         "taut": "v0.8.0",
-        "kova": "v1.4.0",
-        "carve": "pending-release"
+        "kova": "v1.5.0",
+        "carve": "v0.1.0"
       },
-      "headline_metric": "carve@a803ec8 (staged, pre-v0.1.0): beats Clang 21 & 22.1.8 -O3 across 1.37x geomean leaderboard + bench_core_gemm (0.90x/0.91x strict, 0.86x FMA) & bench_mdspan_2d3d (0.59x -O2 / 0.76x -O3, mdspan_gemm_2d 2.25x faster!), 0 unsafe{}, 0 lint_style 0.9.0 violations, 277/277 E2E, 907 Lean 4 theorems (0 sorry)",
+      "headline_metric": "carve v0.1.0 released (main: 25/25 LOCKED_100, 2,253 Lean 4 thms, 468 pins): beats Clang 21 & 22.1.8 -O3 across 1.37x geomean + bench_mdspan_2d3d (15.98 vs 22.27/27.52ms), 4-TU parallel -j <N> 2.91-6.05x faster than Clangs, 0 unsafe{}, 281/281 E2E",
       "submission_method": "Reproducible compile-time (1-core & N-core), cold compile+run latency, and codegen -O2/-O3 scorecard vs Clang 22 / GCC / FTLC across C17/C++23 workloads",
       "verification_gate": "Strict IEEE-754 default parity + 0 UB/aliasing miscompiles (c61_a08_a09 controls) + full Mach-O/ELF/PE external .o/dylib interop",
       "zero_hack_d84": true,
-      "notes": "Staged carve@a803ec8 adds content-addressed PCH, SV-COMP 2027 packaging, and general-purpose mdspan/GEMM optimizations (13,777 proofs, 277/277 E2E, 24/24 bit-exact); next competitive track adds transparent same-core comparison vs FTLC/Forge/Adder/Spooky."
+      "notes": "Pin-drift closed (carve=v0.1.0, kova=v1.5.0); main now at 25/25 LOCKED_100 (2,253 Lean 4 theorems, 468 SHA-256 pins)."
     },
     {
       "id": "taut-convex-wasm32",
@@ -456,7 +462,7 @@
       "direction": "subcompilers",
       "tier": "T2-subcompiler",
       "status": "planned",
-      "taut_project": "taut + kova (wasm32)",
+      "taut_project": "taut + kova (wasm32) + wasmvm",
       "upstream_host": "github",
       "upstream_repo": "taut-lang/taut-arena",
       "leaderboard_url": "https://github.com/taut-lang/taut-arena/tree/main/benchmarks/convex-todo-wasm",
@@ -466,13 +472,62 @@
       "entry_dir": null,
       "pinned_versions": {
         "taut": "v0.8.0",
-        "kova": "v1.4.0"
+        "kova": "v1.5.0",
+        "wasmvm": "v0.1.2"
       },
-      "headline_metric": "435/435 PASS, 48 L0 proofs, 3.10 KB .wasm (5.29x < Rust, 1.55x < Blood), #1 build 19.4 ms (34x < Blood)",
-      "submission_method": "Reproducible V8 Wasm32 benchmark harness refreshed after Kova v1.4.0 Wasm32 Relooper/SIMD128",
+      "headline_metric": "435/435 PASS, 48 L0 proofs, 1,831 B .wasm (9.17x < Rust), 29.8 us view (3.08x via Relooper), #1 build 19.4 ms (34x < Blood)",
+      "submission_method": "Reproducible V8/WasmVM Wasm32 benchmark harness refreshed on Kova v1.5.0 + WasmVM v0.1.2",
       "verification_gate": "435/435 semantic checks + 0 imports + zero-unsafe formal proof",
       "zero_hack_d84": true,
-      "notes": "Directly compares against zerolang, Rust, Blood, Ultra, Rattle, TypeScript on V8."
+      "notes": "Directly compares against zerolang, Rust, Blood, Ultra, Rattle, TypeScript on V8 & WasmVM v0.1.2."
+    },
+    {
+      "id": "agentic-language-index",
+      "name": "Agentic Language Index — Taut",
+      "direction": "viral-pl",
+      "tier": "T2-viral",
+      "status": "planned",
+      "taut_project": "taut",
+      "upstream_host": "external",
+      "upstream_repo": "language-index.parkerrhunt.workers.dev",
+      "leaderboard_url": "https://language-index.parkerrhunt.workers.dev/",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "taut": "v0.8.0",
+        "kova": "v1.5.0"
+      },
+      "headline_metric": "100 languages x 96 programs (runtime speed, peak RSS, token length, startup latency, AI agent coding); planned idiomatic Pure-Taut corpus",
+      "submission_method": "Idiomatic 96-program Pure-Taut suite + reproducible multi-axis measurement harness submitted to the Agentic Language Index",
+      "verification_gate": "Exact output parity across all 96 tasks + 0 unsafe{} + lint_style strict + verified speed/RSS/token/startup metrics",
+      "zero_hack_d84": true,
+      "notes": "Tracks 100 languages across 96 programs evaluating runtime speed, peak RSS, token conciseness, cold startup, and AI agent coding ergonomics."
+    },
+    {
+      "id": "kjq-streaming-json",
+      "name": "kjq / Streaming JSON Query CLI Parity — Taut",
+      "direction": "viral-pl",
+      "tier": "T2-viral",
+      "status": "planned",
+      "taut_project": "taut (std.encoding.json + Kova)",
+      "upstream_host": "github",
+      "upstream_repo": "kovalang-org/kjq",
+      "leaderboard_url": "https://github.com/kovalang-org/kjq",
+      "pr_url": null,
+      "pr_repo": null,
+      "pr_number": null,
+      "entry_dir": null,
+      "pinned_versions": {
+        "taut": "v0.8.0",
+        "kova": "v1.5.0"
+      },
+      "headline_metric": "Head-to-head streaming JSON CLI throughput (MB/s), peak RSS & binary size parity vs kjq/jq/jaq (companion Pure-Taut harness in taut-arena/benchmarks/kjq-json-cli/)",
+      "submission_method": "Contract-verified 100% Pure-Taut streaming JSON filter/query CLI benchmarked against kjq, jq, and jaq on deterministic JSON/NDJSON corpora",
+      "verification_gate": "RFC 8259 validation + exact jq output parity + L0/Z3 bounds/overflow proofs + 0 unsafe{} + live=0 tests",
+      "zero_hack_d84": true,
+      "notes": "Head-to-head streaming JSON query CLI throughput, peak RSS, and binary-size parity suite vs kjq (KovaLang), jq (C), and jaq (Rust)."
     }
   ],
   "archived_exclusions": [

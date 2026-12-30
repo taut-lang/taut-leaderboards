@@ -13,8 +13,29 @@ fn test_registry_parse_valid_and_subcompiler_coverage() {
         return
     }
     assert reg.schema_version == 1
-    assert reg.boards.len() >= 15
+    assert reg.boards.len() >= 21
     assert reg.archived_exclusions.len() >= 3
+
+    var merged_cnt = 0
+    var has_agentic = false
+    var has_kjq = false
+    var bi = 0
+    while bi < reg.boards.len() {
+        let b = reg.boards[bi]
+        if b.status == BoardStatus.Merged {
+            merged_cnt += 1
+        }
+        if b.id == "agentic-language-index" {
+            has_agentic = true
+        }
+        if b.id == "kjq-streaming-json" {
+            has_kjq = true
+        }
+        bi += 1
+    }
+    assert merged_cnt >= 2
+    assert has_agentic
+    assert has_kjq
 
     var v = Validator.new(".")
     assert v.validate_all(reg)
@@ -23,6 +44,9 @@ fn test_registry_parse_valid_and_subcompiler_coverage() {
     assert readme.contains("100% Pure-Taut")
     assert readme.contains("HttpArena")
     assert readme.contains("Lean Kernel Arena")
+    assert readme.contains("Agentic Language Index")
+    assert readme.contains("kjq / Streaming JSON Query CLI Parity")
+    assert readme.contains("✅ Merged")
     assert readme.contains("Wasm CoreMark")
     assert readme.contains("Carve")
     assert readme.contains("Gantry")
