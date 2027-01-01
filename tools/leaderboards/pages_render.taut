@@ -809,7 +809,7 @@ impl Registry {
         sb.push("<section class=\"kpi-grid\" aria-label=\"Portfolio summary\">\n")
         sb.push("  <div class=\"kpi\"><div class=\"label\">Sub-Compiler Victories</div><div class=\"val val-win\">4 / 4 Sweeps</div><div class=\"sub\"><code>carve</code> 1.37× Clang · <code>gantry</code> &gt; Go 1.27 · <code>pivot</code> 2.58–45.1× CPython · <code>wasmvm</code> 2.06× matmul</div></div>\n")
         sb.push("  <div class=\"kpi\"><div class=\"label\">Taut Formal · Net · SIMD</div><div class=\"val\">23.24M / 8.21×</div><div class=\"sub\">HttpArena req/s (+9.9% vs Blood) · <code>taut-lean</code> vs leanchecker · 12.09× HW AES · 7.22× Pure-Taut matmul</div></div>\n")
-        sb.push(f"  <div class=\"kpi\"><div class=\"label\">Merged · Open PRs · Queue</div><div class=\"val\">{n_merged} / {n_submitted - n_merged} / {n_queued}</div><div class=\"sub\">web-frameworks #11099 &amp; Lean Kernel Arena #598 MERGED · {n_submitted - n_merged} open PRs · {n_queued} verified packs</div></div>\n")
+        sb.push(f"  <div class=\"kpi\"><div class=\"label\">Merged · Open PRs · Queue</div><div class=\"val\">{n_merged} / {n_submitted - n_merged} / {n_queued}</div><div class=\"sub\">HttpArena #2175, web-frameworks #11099 &amp; Lean Kernel Arena #598 MERGED · {n_submitted - n_merged} open PRs · {n_queued} verified packs</div></div>\n")
         sb.push(f"  <div class=\"kpi\"><div class=\"label\">Active Boards Registry</div><div class=\"val\">{reg.boards.len()}</div><div class=\"sub\">Web {c_web} · Formal {c_formal} · Reach {c_viral} · Sub-Compilers {c_sub} ({n_planned} planned, {reg.archived_exclusions.len()} archived excl.)</div></div>\n")
         sb.push("</section>\n")
 

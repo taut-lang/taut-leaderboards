@@ -660,8 +660,8 @@ pub pure fn render_track_charts_section() Text {
     sb.push(render_compare_card(
             "formal",
             "Throughput &amp; Acceleration Multipliers",
-            "HttpArena PR #2175, HW AES-CE/PMULL, std.simd &amp; taut-lean",
-            "<span class=\"pill pill-submitted\">PR Live</span>",
+            "HttpArena PR #2175 (MERGED), HW AES-CE/PMULL, std.simd &amp; taut-lean",
+            "<span class=\"pill pill-merged\">MERGED #2175</span>",
             MetricDir.HigherBetter,
             "Taut Stack",
             "Rival / Baseline",

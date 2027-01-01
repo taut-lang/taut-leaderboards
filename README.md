@@ -11,9 +11,9 @@ Central public operations hub managing **Taut** (`taut`, `kova`, `taut-lean`) an
   - [`ci.yml`](.github/workflows/ci.yml): runs `taut fmt --check`, `taut check`, `taut test --backend kova`, builds `taut-leaderboards`, validates [`registry/boards.json`](registry/boards.json) + mirrors + firewall, and checks `README.md` sync on every push/PR.
   - [`monitor.yml`](.github/workflows/monitor.yml): daily GitHub API audit verifying upstream PR review status, upstream CI checks, repo archival status, and new `taut-lang/*` release drift.
 
-## Live Portfolio Summary (2026-12-30)
+## Live Portfolio Summary (2027-01-01)
 
-- **Total Tracked Boards**: **21** (`merged`: **2**, `submitted (PR open)`: **7**, `queued (PR-ready)`: **7**, `planned`: **5**)
+- **Total Tracked Boards**: **21** (`merged`: **3**, `submitted (PR open)`: **6**, `queued (PR-ready)`: **7**, `planned`: **5**)
 - **Balanced Coverage Across All 4 Strategic Directions & All Sub-Compilers**:
   - **Systems & Web**: `2` boards (`taut`)
   - **Formal Verification**: `4` boards (`taut-lean`, `taut`, `carve verify-c`)
@@ -26,7 +26,7 @@ Central public operations hub managing **Taut** (`taut`, `kova`, `taut-lean`) an
 
 | Board | Direction | Taut Project | Status | Upstream / PR | Pinned | Headline Evidence |
 |---|---|---|---|---|---|---|
-| [HttpArena (http-arena.com) — Taut](https://http-arena.com/) | Systems & Web | `taut (std.net.http)` | 🟡 Submitted (PR Open) | [PR #2175](https://github.com/http-arena/HttpArena/pull/2175) | `taut=v0.8.0` | Official 8/8 PASS (baseline 4.18M RPS, async 2.49M, latency-1m 998k p99=163us, connections-1m 1M/1M 0 err p99=73us, Composite 4602.2 #20/56); Http11Probe 170/170 |
+| [HttpArena (http-arena.com) — Taut](https://http-arena.com/) | Systems & Web | `taut (std.net.http)` | ✅ Merged | [PR #2175](https://github.com/http-arena/HttpArena/pull/2175) | `taut=v0.8.0` | MERGED 2026-12-30 (@MDA2AV approved): Official 8/8 PASS (baseline 4.18M RPS, async 2.49M, latency-1m 998k p99=163us, connections-1m 1M/1M 0 err p99=73us, Composite 4602.2 #20/56); Http11Probe 170/170 |
 | [Lean Kernel Arena (arena.lean-lang.org) — taut-lean](https://arena.lean-lang.org/checker/taut-lean/) | Formal Verification | `taut-lean` | ✅ Merged | [PR #598](https://github.com/leanprover/lean-kernel-arena/pull/598) | `taut=v0.8.0`, `kova=v1.4.0`, `taut-lean=02eb58e0f1` | MERGED 2026-12-27 & LIVE at arena.lean-lang.org/checker/taut-lean/: Soundness 233/234 (0 false accepts), Corner 12/12, Completeness 259/268 (honest gaps: cedar 1 ❌, mathlib 💥, std 2.78 min tracked in taut-lean#32); 0 unsafe{} |
 | [Web Frameworks Benchmark (the-benchmarker) — Taut](https://web-frameworks-benchmark.vercel.app/) | Systems & Web | `taut (std.net.http / taut-web)` | ✅ Merged | [PR #11099](https://github.com/the-benchmarker/web-frameworks/pull/11099) | `taut=v0.8.0`, `kova=v1.4.0` | MERGED 2026-12-27 (@waghanza approved): Upstream V2 Cucumber CI 4/4 ALL-GREEN (1m19s on 1st push); 246/246 V2 conformance; 4,543 proofs (1,098 BCE); 205 KB bin; 0 unsafe{} |
 | [Wasm CoreMark Leaderboard — WasmVM](https://wasm3.github.io/wasm-coremark/) | Sub-Compilers & Runtimes | `wasmvm` | 🟡 Submitted (PR Open) | [PR #7](https://github.com/wasm3/wasm-coremark/pull/7) | `taut=v0.8.0`, `kova=v1.4.0`, `wasmvm=v0.1.0` | PR #7 LIVE (wasmvm v0.1.0 published!): CoreMark 55,127 warm / 56,094 nice 0 (beats Bun 53,666, Node 51,452, Wasmtime 50,775, Deno 46,820); 2.21 MiB CLI + 2.37 MiB libwasmvm.a (14 C-ABI exports), 3.25 MiB warm RSS, 100% Wasm 3.0 |

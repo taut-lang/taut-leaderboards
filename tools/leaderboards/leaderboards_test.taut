@@ -33,7 +33,7 @@ fn test_registry_parse_valid_and_subcompiler_coverage() {
         }
         bi += 1
     }
-    assert merged_cnt >= 2
+    assert merged_cnt >= 3
     assert has_agentic
     assert has_kjq
 

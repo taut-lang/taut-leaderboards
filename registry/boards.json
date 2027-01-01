@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30",
+  "updated_at": "2027-01-01",
   "governance": {
     "policy": "D-84 Zero-Benchmark-Hack",
     "rules": [
@@ -15,7 +15,7 @@
       "name": "HttpArena (http-arena.com) — Taut",
       "direction": "systems-web",
       "tier": "submitted",
-      "status": "submitted",
+      "status": "merged",
       "taut_project": "taut (std.net.http)",
       "upstream_host": "github",
       "upstream_repo": "http-arena/HttpArena",
@@ -27,11 +27,11 @@
       "pinned_versions": {
         "taut": "v0.8.0"
       },
-      "headline_metric": "Official 8/8 PASS (baseline 4.18M RPS, async 2.49M, latency-1m 998k p99=163us, connections-1m 1M/1M 0 err p99=73us, Composite 4602.2 #20/56); Http11Probe 170/170",
+      "headline_metric": "MERGED 2026-12-30 (@MDA2AV approved): Official 8/8 PASS (baseline 4.18M RPS, async 2.49M, latency-1m 998k p99=163us, connections-1m 1M/1M 0 err p99=73us, Composite 4602.2 #20/56); Http11Probe 170/170",
       "submission_method": "GitHub PR with Dockerized framework entry under frameworks/taut/ (Dockerfile, main.taut, meta.json)",
       "verification_gate": "Upstream CI detect + validate (taut) + official 8/8 hardware benchmark PASS",
       "zero_hack_d84": true,
-      "notes": "PR #2175 OPEN & MERGEABLE; official hardware benchmark 8/8 passed & saved; frameworks.json conflict resolved; awaiting maintainer merge."
+      "notes": "PR #2175 MERGED 2026-12-30 (@MDA2AV approved); official hardware benchmark 8/8 passed & saved on http-arena.com; frameworks.json conflict resolved."
     },
     {
       "id": "lean-kernel-arena",
